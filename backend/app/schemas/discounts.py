@@ -91,3 +91,9 @@ class DiscountRuleResponse(DiscountRuleBase):
     revisions: List[DiscountRevisionResponse] = Field(default_factory=list)
     current_revision: Optional[DiscountRevisionResponse] = None
     redemption_count: int = 0
+
+
+class DiscountRuleUpdate(DiscountRuleBase):
+    model_config = ConfigDict(extra="forbid")
+    _required_text = field_validator("name", mode="before")(required_text)
+    expected_version: int = Field(..., ge=1)

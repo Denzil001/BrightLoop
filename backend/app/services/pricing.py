@@ -24,6 +24,7 @@ class PricingService:
     def calculate_pricing(
         db: Session,
         request: PricingPreviewRequest,
+        *, enforce_sales_window: bool = True,
     ) -> PricingPreviewResponse:
         as_of = request.as_of_date or get_business_today()
 
@@ -35,11 +36,11 @@ class PricingService:
             raise PricingError(f"Plan '{plan.name}' is archived/inactive.")
 
         # Plan availability for the supplied business date
-        if plan.available_from and as_of < plan.available_from:
+        if enforce_sales_window and plan.available_from and as_of < plan.available_from:
             raise PricingError(
                 f"Plan '{plan.name}' is not available until {plan.available_from} (as of date: {as_of})."
             )
-        if plan.available_to and as_of > plan.available_to:
+        if enforce_sales_window and plan.available_to and as_of > plan.available_to:
             raise PricingError(
                 f"Plan '{plan.name}' is no longer available as of {as_of} (expired {plan.available_to})."
             )

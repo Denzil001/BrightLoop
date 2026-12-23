@@ -1,3 +1,5 @@
+from html import escape
+from urllib.parse import urlsplit
 import logging
 import smtplib
 from email.message import EmailMessage
@@ -54,9 +56,17 @@ def send_email(
         return False
 
 
+def frontend_link(path: str, token: str) -> str:
+    origin = get_settings().FRONTEND_ORIGIN.split(",")[0].strip().rstrip("/")
+    parsed = urlsplit(origin)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path:
+        raise ValueError("Configure a valid primary frontend origin")
+    from urllib.parse import urlencode
+    return f"{origin}/{path}?{urlencode({'token': token})}"
+
+
 def send_password_reset_email(to_email: str, recipient_name: str, raw_token: str) -> bool:
-    settings = get_settings()
-    reset_url = f"{settings.FRONTEND_ORIGIN}/reset-password?token={raw_token}"
+    reset_url = frontend_link("reset-password", raw_token)
     subject = "Reset your Brightloop password"
     body_text = f"""Hello {recipient_name},
 
@@ -70,11 +80,13 @@ If you did not request a password reset, you can safely ignore this email.
 Best regards,
 The Brightloop Team
 """
-    body_html = f"""<p>Hello {recipient_name},</p>
+    safe_name = escape(recipient_name)
+    safe_url = escape(reset_url, quote=True)
+    body_html = f"""<p>Hello {safe_name},</p>
 <p>A password reset was requested for your Brightloop account.</p>
 <p>To reset your password, please click the button below or copy the link into your browser. This link expires in 30 minutes:</p>
-<p><a href="{reset_url}" style="background-color: #2563eb; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Reset Password</a></p>
-<p>Or visit: <a href="{reset_url}">{reset_url}</a></p>
+<p><a href="{safe_url}" style="background-color: #2563eb; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Reset Password</a></p>
+<p>Or visit: <a href="{safe_url}">{safe_url}</a></p>
 <p>If you did not request a password reset, you can safely ignore this email.</p>
 <p>Best regards,<br>The Brightloop Team</p>
 """
@@ -82,8 +94,7 @@ The Brightloop Team
 
 
 def send_customer_verification_email(to_email: str, recipient_name: str, raw_token: str) -> bool:
-    settings = get_settings()
-    verify_url = f"{settings.FRONTEND_ORIGIN}/register?token={raw_token}"
+    verify_url = frontend_link("register", raw_token)
     subject = "Verify and connect your Brightloop account"
     body_text = f"""Hello {recipient_name},
 
@@ -97,11 +108,13 @@ If you did not create an account on Brightloop, please contact our support team.
 Best regards,
 The Brightloop Team
 """
-    body_html = f"""<p>Hello {recipient_name},</p>
+    safe_name = escape(recipient_name)
+    safe_url = escape(verify_url, quote=True)
+    body_html = f"""<p>Hello {safe_name},</p>
 <p>An existing customer profile with this email address was found in Brightloop.</p>
 <p>To complete your account registration and link your customer records, please click the link below within 24 hours:</p>
-<p><a href="{verify_url}" style="background-color: #2563eb; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Verify and Link Account</a></p>
-<p>Or visit: <a href="{verify_url}">{verify_url}</a></p>
+<p><a href="{safe_url}" style="background-color: #2563eb; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Verify and Link Account</a></p>
+<p>Or visit: <a href="{safe_url}">{safe_url}</a></p>
 <p>If you did not create an account on Brightloop, please contact support.</p>
 <p>Best regards,<br>The Brightloop Team</p>
 """

@@ -41,7 +41,7 @@ def load_subscription(db, subscription_id, user, lock=False):
     return subscription
 
 
-def snapshot_draft(db: Session, subscription, payload, sequence):
+def snapshot_draft(db: Session, subscription, payload, sequence, *, enforce_sales_window=True):
     """Build a complete version without modifying any issued/accepted version."""
     plan = db.get(Plan, payload.plan_id)
     if not plan or not plan.active:
@@ -66,7 +66,7 @@ def snapshot_draft(db: Session, subscription, payload, sequence):
     try:
         pricing = PricingService.calculate_pricing(db, PricingPreviewRequest(
             plan_id=plan.id, seat_quantity=payload.seat_quantity, lines=lines,
-            discount_id=payload.discount_id, discount_ids=payload.discount_ids, as_of_date=payload.start_date))
+            discount_id=payload.discount_id, discount_ids=payload.discount_ids, as_of_date=payload.start_date), enforce_sales_window=enforce_sales_window)
     except PricingError as exc:
         fail(str(exc), 422)
     version = AgreementVersion(

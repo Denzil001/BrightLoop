@@ -167,6 +167,8 @@ def create_plan(response: Response,
     # Taxes
     for tr_id in payload.tax_rule_ids:
         tax_rule = db.scalar(select(TaxRule).where(TaxRule.id == tr_id))
+        if tax_rule and not tax_rule.active:
+            raise HTTPException(422, "Select an active tax rule for a new assignment.")
         if not tax_rule:
             db.rollback()
             raise HTTPException(
@@ -178,6 +180,8 @@ def create_plan(response: Response,
     # Items
     for item_data in payload.items:
         prod = db.scalar(select(Product).where(Product.id == item_data.product_id))
+        if prod and not prod.active:
+            raise HTTPException(422, "Select an active included product.")
         if not prod:
             db.rollback()
             raise HTTPException(
@@ -191,6 +195,8 @@ def create_plan(response: Response,
                     ProductVariant.product_id == item_data.product_id,
                 )
             )
+            if variant and not variant.active:
+                raise HTTPException(422, "Select an active included variant.")
             if not variant:
                 db.rollback()
                 raise HTTPException(
@@ -298,11 +304,14 @@ def update_plan(
         )
 
     if payload.tax_rule_ids is not None:
+        retained_tax_ids = {row.tax_rule_id for row in plan.taxes}
         for pt in list(plan.taxes):
             db.delete(pt)
         db.flush()
         for tr_id in payload.tax_rule_ids:
             tr = db.scalar(select(TaxRule).where(TaxRule.id == tr_id))
+            if tr and not tr.active and tr_id not in retained_tax_ids:
+                raise HTTPException(422, "Select an active tax rule for a new assignment.")
             if not tr:
                 db.rollback()
                 raise HTTPException(
@@ -312,39 +321,27 @@ def update_plan(
             db.add(PlanTax(plan_id=plan.id, tax_rule_id=tr_id))
 
     if payload.items is not None:
+        retained_items = {(row.product_id, row.variant_id) for row in plan.items}
         for item in list(plan.items):
             db.delete(item)
         db.flush()
         for item_data in payload.items:
+            retained = (item_data.product_id, item_data.variant_id) in retained_items
             prod = db.scalar(select(Product).where(Product.id == item_data.product_id))
             if not prod:
-                db.rollback()
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Product with id '{item_data.product_id}' not found.",
-                )
+                raise HTTPException(404, "Included product not found.")
+            if not prod.active and not retained:
+                raise HTTPException(422, "Select an active included product for a new assignment.")
             if item_data.variant_id:
-                variant = db.scalar(
-                    select(ProductVariant).where(
-                        ProductVariant.id == item_data.variant_id,
-                        ProductVariant.product_id == item_data.product_id,
-                    )
-                )
+                variant = db.scalar(select(ProductVariant).where(ProductVariant.id == item_data.variant_id,
+                                    ProductVariant.product_id == item_data.product_id))
                 if not variant:
-                    db.rollback()
-                    raise HTTPException(
-                        status_code=status.HTTP_404_NOT_FOUND,
-                        detail=f"Variant with id '{item_data.variant_id}' not found for product '{prod.name}'.",
-                    )
-            db.add(
-                PlanItem(
-                    plan_id=plan.id,
-                    ordinal=item_data.ordinal,
-                    product_id=item_data.product_id,
-                    variant_id=item_data.variant_id,
-                    included_quantity=item_data.included_quantity,
-                )
-            )
+                    raise HTTPException(404, "Included variant not found on this product.")
+                if not variant.active and not retained:
+                    raise HTTPException(422, "Select an active included variant for a new assignment.")
+            db.add(PlanItem(plan_id=plan.id, ordinal=item_data.ordinal,
+                           product_id=item_data.product_id, variant_id=item_data.variant_id,
+                           included_quantity=item_data.included_quantity))
 
     plan.version += 1
     try:

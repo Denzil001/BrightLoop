@@ -39,7 +39,7 @@ def price_intent(db, intent):
     try:
         result = PricingService.calculate_pricing(db, PricingPreviewRequest(plan_id=p.plan_id,
             seat_quantity=p.seat_quantity, lines=p.lines, discount_id=p.discount_id, discount_ids=p.discount_ids,
-            as_of_date=p.start_date)).model_dump(mode="json")
+            as_of_date=p.start_date), enforce_sales_window=intent.action != "ADDON_CHANGE").model_dump(mode="json")
         plan = db.get(Plan, p.plan_id)
         result["plan_policies"] = {key: getattr(plan, key) for key in POLICIES}
         result["billing_interval"] = plan.interval

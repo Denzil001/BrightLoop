@@ -167,6 +167,8 @@ def create_product(response: Response,
 
     for tr_id in payload.tax_rule_ids:
         tax_rule = db.scalar(select(TaxRule).where(TaxRule.id == tr_id))
+        if tax_rule and not tax_rule.active:
+            raise HTTPException(422, "Select an active tax rule for a new assignment.")
         if not tax_rule:
             db.rollback()
             raise HTTPException(
@@ -246,12 +248,15 @@ def update_product(
         product.active = payload.active
 
     if payload.tax_rule_ids is not None:
+        retained_tax_ids = {row.tax_rule_id for row in product.taxes}
         # Replace tax associations
         for pt in list(product.taxes):
             db.delete(pt)
         db.flush()
         for tr_id in payload.tax_rule_ids:
             tr = db.scalar(select(TaxRule).where(TaxRule.id == tr_id))
+            if tr and not tr.active and tr_id not in retained_tax_ids:
+                raise HTTPException(422, "Select an active tax rule for a new assignment.")
             if not tr:
                 db.rollback()
                 raise HTTPException(

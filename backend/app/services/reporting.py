@@ -153,7 +153,7 @@ def dashboard(db, actor, first=None, last=None):
         SubscriptionEvent.action.in_(["PAUSE", "EARLY_CLOSE"]))
     ending = select(Subscription.id, Subscription.number, Plan.name.label("plan_name"), SubscriptionTerm.expiry_date).join(
         SubscriptionTerm, SubscriptionTerm.subscription_id == Subscription.id).join(Customer).join(Plan).where(
-        *conditions, Subscription.state.in_(["ACTIVE", "CONFIRMED"]), SubscriptionTerm.expiry_date >= today,
+        *conditions, Subscription.state.in_(["ACTIVE", "CONFIRMED"]), SubscriptionTerm.start_date <= today, SubscriptionTerm.expiry_date > today,
         SubscriptionTerm.expiry_date <= today + timedelta(days=30), ~pending_stop)
     recent_ids = select(Invoice.id).join(Subscription, Invoice.subscription_id == Subscription.id).join(
         Customer, Subscription.customer_id == Customer.id).where(*conditions, Invoice.issued_at.is_not(None)).order_by(

@@ -72,7 +72,8 @@ def schedule_intent(db, subscription, intent, actor, request_id=None):
     if intent.proposal:
         sequence = db.scalar(select(AgreementVersion.sequence).where(AgreementVersion.subscription_id == subscription.id)
                              .order_by(AgreementVersion.sequence.desc()).limit(1)) + 1
-        agreement = snapshot_draft(db, subscription, intent.proposal, sequence)
+        agreement = snapshot_draft(db, subscription, intent.proposal, sequence,
+                                   enforce_sales_window=intent.action != "ADDON_CHANGE")
         if intent.action == "ADDON_CHANGE" and agreement.proposed_interval != term.interval:
             fail("An add-on change cannot change the billing interval. Review the plan and prepare a renewal instead.", 422)
         if intent.action == "ADDON_CHANGE":

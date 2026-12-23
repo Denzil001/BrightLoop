@@ -1,4 +1,5 @@
 "use client";
+import DiscountManagement from "@/components/DiscountManagement";
 import ScrollableRegion from "@/components/ScrollableRegion";
 import { formatCurrency } from "@/lib/utils";
 import { decimalInput, DecimalInputError } from "@/lib/decimal";
@@ -330,7 +331,7 @@ export default function DiscountRulesPage() {
       setDeactRule(null);
       fetchDiscounts();
     } catch (err) {
-      alert((err instanceof ApiError || err instanceof DecimalInputError) ? err.message : "Failed to deactivate discount rule.");
+      setError((err instanceof ApiError || err instanceof DecimalInputError) ? err.message : "Failed to deactivate discount rule.");
     } finally {
       setDeactLoading(false);
     }
@@ -451,7 +452,8 @@ export default function DiscountRulesPage() {
               ) : (
                 discounts.map((d) => {
                   const rev = d.current_revision || d.revisions[0];
-                  const isDeactivated = Boolean(d.disabled_from);
+                  const isDeactivated = Boolean(d.disabled_from && d.disabled_from <= businessDate());
+                  const eligibilityLabel = isDeactivated ? "Deactivated" : rev?.valid_from > businessDate() ? "Not yet valid" : rev?.valid_to < businessDate() ? "Expired" : d.maximum_uses != null && d.redemption_count >= d.maximum_uses ? "Exhausted" : d.disabled_from ? `Active until ${d.disabled_from}` : "Active";
                   return (
                     <tr key={d.id} className="hover:bg-slate-50/75 transition">
                       <td className="px-6 py-4">
@@ -491,7 +493,7 @@ export default function DiscountRulesPage() {
                         {!isDeactivated ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <CheckCircle2 className="w-3 h-3" />
-                            Active
+                            {eligibilityLabel}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
@@ -501,6 +503,7 @@ export default function DiscountRulesPage() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-right space-x-2">
+                        <DiscountManagement rule={d} onSaved={fetchDiscounts} />
                         <button type="button"
                           onClick={() => openRevisionModal(d)}
                           className="inline-flex items-center px-2 py-1 text-xs font-medium rounded border border-slate-300 text-slate-700 hover:bg-slate-100 transition"
@@ -957,6 +960,7 @@ export default function DiscountRulesPage() {
             <h2 className="text-lg font-bold text-slate-900">Deactivate Discount Rule</h2>
             <p className="text-sm text-slate-600">
               Deactivate <strong>{deactRule.name}</strong> from offering new redemptions.
+              {error && <span role="alert" className="block text-red-700">{error}</span>}
             </p>
 
             <div className="space-y-3">

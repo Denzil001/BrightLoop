@@ -15,6 +15,6 @@ parser.add_argument("--include-test", action="store_true", help="Also audit the 
 options = parser.parse_args()
 requirements = "requirements-test.txt" if options.include_test else "requirements.txt"
 report = "pip-audit-test.json" if options.include_test else "pip-audit.json"
-sys.argv = ["pip-audit", "-r", str(root / "backend" / requirements),
+sys.argv = ["pip-audit", "-r", str(root / "backend" / "requirements.txt"), *(["-r", str(root / "backend" / requirements)] if options.include_test else []),
     "--no-deps", "--disable-pip", "-f", "json", "-o", str(root / "test-results" / report)]
 runpy.run_module("pip_audit", run_name="__main__")

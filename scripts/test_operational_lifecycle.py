@@ -7,6 +7,7 @@ in this fixture process, never in the running API; no future billing is invoked.
 from datetime import datetime, time, timedelta
 from pathlib import Path
 import re
+import os
 import sys
 from unittest.mock import patch
 import uuid
@@ -29,7 +30,13 @@ from app.services.subscriptions import create_draft, execute_command
 def historical_subscription(actor_id, customer_id, plan_id, start, expiry, pause=None):
     now = datetime.combine(start, time.min, ZoneInfo("Asia/Kolkata"))
     with SessionLocal() as db:
-        assert db.execute(text("SELECT current_database(), current_schema()")).one() == ("brightloop_dev", "public")
+        identity = db.execute(text("SELECT current_database(), current_schema()")).one()
+        audit_schema = os.environ.get("BRIGHTLOOP_AUDIT_SCHEMA", "")
+        if audit_schema:
+            assert re.fullmatch(r"brightloop_audit_[a-f0-9]{32}", audit_schema)
+            assert identity == ("brightloop_test", audit_schema)
+        else:
+            assert identity == ("brightloop_dev", "public")
         actor = db.get(User, uuid.UUID(actor_id))
         assert actor.email_normalized.endswith("@brightloop.test") and actor.role == "STAFF"
         with patch("app.services.subscriptions.get_business_today", return_value=start), \

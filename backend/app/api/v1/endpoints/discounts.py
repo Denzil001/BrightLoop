@@ -28,6 +28,7 @@ from app.schemas.discounts import (
     DiscountRevisionCreate,
     DiscountRevisionResponse,
     DiscountRuleCreate,
+    DiscountRuleUpdate,
     DiscountRuleResponse,
 )
 
@@ -201,6 +202,8 @@ def create_discount_rule(response: Response,
     if rev_data.scope == "PRODUCT":
         for pid in rev_data.product_ids:
             prod = db.scalar(select(Product).where(Product.id == pid))
+            if prod and not prod.active:
+                raise HTTPException(422, "Select active products for a discount revision.")
             if not prod:
                 db.rollback()
                 raise HTTPException(
@@ -279,6 +282,8 @@ def create_discount_revision(response: Response,
     if payload.scope == "PRODUCT":
         for pid in payload.product_ids:
             prod = db.scalar(select(Product).where(Product.id == pid))
+            if prod and not prod.active:
+                raise HTTPException(422, "Select active products for a discount revision.")
             if not prod:
                 db.rollback()
                 raise HTTPException(
@@ -356,10 +361,38 @@ def get_discount_redemptions(
             detail=f"Discount rule with id '{discount_id}' not found.",
         )
 
-    # In Phase 3, no redemptions exist yet
-    return {
-        "items": [],
-        "page": page,
-        "page_size": page_size,
-        "total": 0,
-    }
+    from app.models.invoices import Invoice
+    query = select(DiscountRedemption.id, DiscountRedemption.invoice_id,
+        Invoice.number.label("invoice_number"), DiscountRevision.revision,
+        DiscountRedemption.amount, DiscountRedemption.created_at).join(
+        Invoice, Invoice.id == DiscountRedemption.invoice_id).join(
+        DiscountRevision, DiscountRevision.id == DiscountRedemption.revision_id).where(
+        DiscountRedemption.rule_id == discount_id)
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = db.execute(query.order_by(DiscountRedemption.created_at.desc(), DiscountRedemption.id)
+        .offset((page - 1) * page_size).limit(page_size)).mappings()
+    return {"items": [{**row, "amount": f"{row['amount']:.2f}"} for row in rows],
+            "page": page, "page_size": page_size, "total": total}
+
+
+@router.patch("/{discount_id}", response_model=DiscountRuleResponse,
+    dependencies=[Depends(verify_csrf)])
+def update_discount_rule(discount_id: uuid.UUID, payload: DiscountRuleUpdate,
+    db: Session = Depends(get_current_db), _: User = Depends(require_role(["ADMIN"]))):
+    rule = db.scalar(select(DiscountRule).where(DiscountRule.id == discount_id)
+        .with_for_update().execution_options(populate_existing=True))
+    if not rule:
+        raise HTTPException(404, "Discount rule not found.")
+    if rule.version != payload.expected_version:
+        raise HTTPException(409, "This rule changed. Refresh before editing.")
+    used = db.scalar(select(func.count()).select_from(DiscountRedemption).where(
+        DiscountRedemption.rule_id == rule.id))
+    changing_cap = "maximum_uses" in payload.model_fields_set
+    if changing_cap and payload.maximum_uses is not None and payload.maximum_uses < used:
+        raise HTTPException(422, "Usage cap cannot be lower than committed redemptions.")
+    rule.name = payload.name
+    if changing_cap:
+        rule.maximum_uses = payload.maximum_uses
+    rule.version += 1
+    db.commit()
+    return _build_rule_response(rule, db)
