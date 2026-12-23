@@ -1,5 +1,10 @@
 # Phase 8 security verification
 
+Current corrective release: 69 protected routes/38 mutation declarations pass; 199 PostgreSQL tests pass. Npm audit and Bandit report zero findings. The corrected runtime-plus-browser Python audit covers 47 packages and reports one unpatched Pillow advisory (GHSA-rr9w-vmjp-9cg9). It must not be reported as clean. Pypdf is patched to 7.2.0 and belongs to test dependencies. See RELEASE_STATUS.md for exposure and scope.
+
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
 Scope: the local Brightloop application, source, pinned dependencies and isolated PostgreSQL integration tests on 2 November 2026. This is application verification for the hackathon; it is not an independent penetration-test certification or proof about an undeployed production network.
 
 ### 3 November tooling dependency update

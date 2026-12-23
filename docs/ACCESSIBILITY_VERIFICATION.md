@@ -1,6 +1,11 @@
 # Accessibility and page-inventory verification
 
-Release checkpoint: 3 November 2026, 05:54 UTC. Phase 9 remains in progress.
+Current corrected build `7rVirJz5_sIZ_K20VhRNP`: 84 desktop/mobile observations pass with zero detected violations/overflow; eight incomplete cases reviewed. The new open discount-management dialog also passes its separate WCAG A/AA scan, including real history and error/retry interaction. Later records supersede the historical build checkpoint below.
+
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
+Release checkpoint: 3 November 2026, 05:54 UTC. See the current release status for subsequent audit fixes.
 
 ## Verified build and scope
 

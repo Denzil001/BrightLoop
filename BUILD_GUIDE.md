@@ -2,6 +2,8 @@
 
 This guide specifies the implementation sequence, business defaults, phase gates, and performance targets for Brightloop.
 
+Current corrections and re-verification: [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md). Phase gate results below are dated historical checkpoints.
+
 ## 1. Sequence and scope
 
 Ten implementation phases (0 through 9) partition the project. Phase gates are hard stops: do not begin phase N+1 until phase N meets its gate.
@@ -176,4 +178,4 @@ Use a focused feature branch per phase or coherent subfeature, with another team
 
 After each phase provide: Implemented; Files changed; Design decisions; Commands run; Test results; Manual actions remaining; Known issues; Gate status. Report the exact repository commands that were actually run. A pending human review or required external setup stays visible; passing documentation checks does not imply application acceptance.
 
-**Current state:** All phases 0–9 have verified local delivery gates. The final source-to-evidence audit is [docs/FINAL_ACCEPTANCE.md](docs/FINAL_ACCEPTANCE.md), and the reproducible team walkthrough is [docs/EVALUATOR_DEMO.md](docs/EVALUATOR_DEMO.md). Earlier per-phase test counts describe their historical checkpoints.
+**Current state:** All planned feature areas are delivered. Current corrective-release evidence and explicit exceptions are in [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md). Earlier phase gates/test counts describe historical checkpoints. The team walkthrough remains in [docs/EVALUATOR_DEMO.md](docs/EVALUATOR_DEMO.md).

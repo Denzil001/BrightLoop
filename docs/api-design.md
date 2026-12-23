@@ -1,5 +1,8 @@
 # Brightloop - API contract outline
 
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
 Status: Implemented domains through Phase 8. Phase 9 transport consistency is implemented and regression-tested: allowlisted sorting, strict query validation and create Location headers. Final local acceptance is recorded in FINAL_ACCEPTANCE.md. Depends on [business-rules.md](business-rules.md) and [database-design.md](database-design.md). Prefix every route below with `/api/v1`. OpenAPI/Pydantic schemas formalize implemented fields; this document records behavior and access.
 
 ## Shared contract
@@ -131,3 +134,8 @@ P01-P04/I10/C07 use identity/profile; I02-I03 customers; A01 staff; A02-A09 cata
 For every introducing phase test successful operation, malformed fields, unauthenticated/forbidden role, missing IDs, nested ID mismatch, cross-customer access, stale version and duplicate commands where applicable. PostgreSQL checks back the financial races; UI hiding is never evidence of authorization.
 
 Phase 8 transport hardening: API responses include no-store (preserving the private PDF policy), nosniff, frame/referrer/permissions headers; production adds HSTS. Authentication rate limits are shared PostgreSQL windows and preserve 429 Retry-After. Failed logout is surfaced for retry without claiming the server session was revoked.
+
+
+## Discount administration completion
+
+`GET /api/v1/discounts/{id}/redemptions` returns stable, paginated committed invoice redemptions (decimal amount strings, invoice identity, revision and creation time), ADMIN only. `PATCH /api/v1/discounts/{id}` accepts name, maximum_uses (null means unlimited) and expected_version. It locks the same rule row used by billing, rejects stale versions with 409 and caps below committed usage with 422; it never rewrites discount revisions or invoices.

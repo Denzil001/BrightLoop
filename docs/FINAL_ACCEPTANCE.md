@@ -1,4 +1,9 @@
-# Final acceptance audit — PASS
+# Historical acceptance audit — superseded by release verification
+
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
+Correction: the earlier blanket completion verdict missed discount-administration, email and dashboard gaps. Those findings and their corrective verification are recorded in RELEASE_STATUS.md. The earlier test results below are retained as historical evidence, not a current all-gates certification.
 
 This is the completion audit, separate from the earlier planning-coverage report. Source requirements are R01–R24 and E01–E11 from PLANNING_VERIFICATION.md, the accepted D01–D10 decisions, all 32 USER_FLOWS templates/F01–F15 journeys, and the BUILD_GUIDE gates. All software delivery gates are verified for the recorded local environment. Performance, workflow, database, security and reproducibility evidence are separate checks; actual future presenter participation is human-owned.
 

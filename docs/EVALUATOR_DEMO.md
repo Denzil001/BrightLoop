@@ -1,6 +1,11 @@
 # Brightloop evaluator demonstration and team handoff
 
-Status: presentation guide prepared; the combined rehearsal and final release acceptance remain pending in FINAL_ACCEPTANCE.md. Existing catalog, subscription, billing and payment browser runners verify the individual workflows described here.
+The linked evaluator rehearsal passed again during corrective release verification, including real Mailpit PDF delivery, two reconciled payments, owned downloads, request review/cancellation, reports and billing replay. Disposable audit records are evidence, not permanent development demo fixtures. Follow the walkthrough with fresh business dates for a live presentation.
+
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
+Presentation guide and historical rehearsal evidence; current rehearsal status is in RELEASE_STATUS.md. Existing catalog, subscription, billing and payment browser runners verify the individual workflows described here.
 
 ## Preflight
 

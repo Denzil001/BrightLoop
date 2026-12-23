@@ -1,5 +1,8 @@
 # Brightloop - Phase 0 architecture and handoff
 
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
 Status: Phase 0 accepted on 31 October 2026. Phases 1–8 are implemented and verified; evidence and remaining phases are tracked in DEVELOPMENT_STATUS.md. Later service contracts below remain design requirements until their phase passes.
 
 ## Repository assessment and boundaries

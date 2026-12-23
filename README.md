@@ -1,6 +1,8 @@
 # Brightloop Subscription Management System
 
 This repository hosts Brightloop, a subscription management web application built for ADMIN, STAFF and CUSTOMER roles.
+
+Current release status and verification limits: [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md). Older phase counts below describe historical checkpoints.
 OODOxMakethon'26
 
 ## Primary evaluation requirements
@@ -164,7 +166,7 @@ npm run start -- --hostname 127.0.0.1
 Open [http://localhost:3000](http://localhost:3000) for the application landing page.
 Check [backend liveness](http://localhost:8000/api/v1/health) and [database readiness](http://localhost:8000/api/v1/ready) for local startup diagnostics. The frontend follows the 32-page inventory in docs/USER_FLOWS.md.
 
-Evaluation preparation: [walkthrough and team handoff](docs/EVALUATOR_DEMO.md), [accessibility and keyboard evidence](docs/ACCESSIBILITY_VERIFICATION.md), and [final acceptance](docs/FINAL_ACCEPTANCE.md). All phases 0–9 pass their recorded local gates; dated evidence is in docs/DEVELOPMENT_STATUS.md.
+Evaluation preparation: [walkthrough and team handoff](docs/EVALUATOR_DEMO.md), [accessibility and keyboard evidence](docs/ACCESSIBILITY_VERIFICATION.md), and [final acceptance](docs/FINAL_ACCEPTANCE.md). Historical phase evidence is in docs/DEVELOPMENT_STATUS.md; current verification and residual risks are in docs/RELEASE_STATUS.md.
 
 Monetary form values remain decimal strings through submission and edit loading. Browser previews use integer minor units; the backend computes authoritative values using Decimal. API money inputs enforce NUMERIC(18,2) and reject JSON numbers to prevent client precision loss. From `frontend`, `npm run test:decimal` runs the exact-decimal regressions using the installed Node runtime's native TypeScript support (verified with Node 26).
 
@@ -194,7 +196,7 @@ backend/.venv/Scripts/python.exe scripts/run_billing.py --subscription-id SUBSCR
 
 Invoices begin as operational drafts. Staff/admin may correct billing metadata, confirm, cancel only when completely unpaid, and send issued non-cancelled invoices to the snapshotted billing email. Customer pages show only owned issued documents, including their marked historical cancellations. Cancellation preserves the period identity and discount consumption. Zero-total confirmation settles without creating a payment. PDF generation is local through ReportLab; email reuses the configured SMTP adapter and attaches the PDF. Delivery failures are persisted and explicit retries do not pretend delivery was guaranteed.
 
-Phase 5 verification includes independent PostgreSQL races, all four intervals, proration, rollback/retry, PDF text and visual checks, real Mailpit attachment delivery and desktop/mobile browser workflows. Role dashboards and administrator reports are delivered in Phase 7. Scheduled invocation is delivered in Phase 8; final performance evidence remains Phase 9.
+Phase 5 verification includes independent PostgreSQL races, all four intervals, proration, rollback/retry, PDF text and visual checks, real Mailpit attachment delivery and desktop/mobile browser workflows. Role dashboards and administrator reports are delivered in Phase 7. Scheduled invocation is delivered in Phase 8; performance evidence is recorded separately.
 
 ## Payments and receipts
 
@@ -210,10 +212,26 @@ Phase 7 verification: 126 backend tests passed; production build passed; three r
 
 The scheduler is a separate process, with PostgreSQL advisory ownership locks, bounded continuation and persisted heartbeat/status. Run `backend/.venv/Scripts/python.exe scripts/run_scheduler.py --interval-seconds 60` from the root to keep automatic billing active. It creates draft invoices; it does not automatically issue or email them. The browser verification leaves its scoped worker STOPPED, as the UI truthfully reports. No reboot-persistent operating-system service was installed.
 
-Phase 8 backend verification: 138 passed, including real timer-process replay, orphan/live-run recovery, frozen auto-close policy, parallel shared PostgreSQL authentication limits and password-reset/session races. Production frontend build passed; core browser/Mailpit journeys passed five; hardening browser journeys passed four. Bandit, pinned Python dependency audit and npm runtime audit reported no findings after a PostCSS override. See [operating instructions](docs/OPERATIONS.md), [security scope/evidence](docs/SECURITY_VERIFICATION.md), and [current development status](docs/DEVELOPMENT_STATUS.md). The full dataset, page-load and final requirement audit remain Phase 9.
+Phase 8 backend verification: 138 passed, including real timer-process replay, orphan/live-run recovery, frozen auto-close policy, parallel shared PostgreSQL authentication limits and password-reset/session races. Production frontend build passed; core browser/Mailpit journeys passed five; hardening browser journeys passed four. Bandit, pinned Python dependency audit and npm runtime audit reported no findings after a PostCSS override. See [operating instructions](docs/OPERATIONS.md), [security scope/evidence](docs/SECURITY_VERIFICATION.md), and [current development status](docs/DEVELOPMENT_STATUS.md). Recorded Phase 9 results are historical; consult the current release status for the latest verification.
 
 ## Phase 9 checkpoint
 
 The measured browser checkpoint passed all 420 observations across the 32 templates plus ten staff variants at concurrency 1 and 5; maximum 1,463.24 ms over the isolated 5,000-subscription / 50,000-invoice / 100,000-payment dataset. See [performance evidence and reproduction](docs/PERFORMANCE_VERIFICATION.md). The seed never changes public application records.
 
-Navigation, large selectors, frozen term policies and per-line quote estimates were corrected during the source audit. Phase 9 is still in progress: the 300-due mixed billing/retry scenario, complete action/API contract audit, setup/demo/Git review and final integrated rerun remain open in [final acceptance](docs/FINAL_ACCEPTANCE.md). A successful benchmark alone is not complete-project acceptance.
+Navigation, large selectors, frozen term policies and per-line quote estimates were corrected during the source audit. The subsequent independent audit found discount administration, account email and term-dashboard gaps; current fixes and evidence are tracked in [release status](docs/RELEASE_STATUS.md).
+
+## Isolated browser verification
+
+After building the frontend and starting Mailpit, run:
+
+```powershell
+backend/.venv/Scripts/python.exe scripts/verify_browser_release.py
+```
+
+This runner creates a random schema only in guarded `brightloop_test`, starts private API/frontend services on vacant ports 8000/3000, runs the documented browser suites sequentially and removes its own services/schema. It preserves development records and private configuration. Confirmed authentication throttling is respected. Logs are ignored under `test-results/release-verification/`.
+
+To run a targeted regression in its own fresh schema (the core runner provisions the synthetic admin):
+
+```powershell
+backend/.venv/Scripts/python.exe scripts/verify_browser_release.py --runners test_browser_journeys test_discount_management --output discount-verification
+```

@@ -1,5 +1,8 @@
 # Brightloop - Relational database design
 
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
 Status: PROPOSED, dependent on acceptance of [business-rules.md](business-rules.md). No SQLAlchemy models or migrations are created in Phase 0. PostgreSQL is the source of truth. A separate test database already exists; it is never a substitute for development history.
 
 ## Types and conventions

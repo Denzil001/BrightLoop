@@ -1,5 +1,8 @@
 # Brightloop - User flows and page specifications
 
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
 ## 1. Scope, count and navigation
 
 Complete proposed first-release interface for the supplied PDF and evaluator expectations. Read [BUILD_GUIDE.md](../BUILD_GUIDE.md) for proposed business defaults and phase gates. Team acceptance of those defaults is required in Phase 0. This document describes planned behavior, not implemented functionality.

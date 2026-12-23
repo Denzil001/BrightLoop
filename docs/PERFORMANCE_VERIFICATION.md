@@ -1,5 +1,24 @@
 # Browser performance verification
 
+## Current corrective release
+
+Recorded 23 December 2026 UTC, after the audit corrections. Full source SHA-256: `bbd2c8dc9027a2e6647f3d9d625a3ac5882ec3cce693f16a13cba827b10070be`. Benchmark build `3LcyfCeFzOb23MYEAMSto` on Next.js 15.5.29. The matching normal build is `7rVirJz5_sIZ_K20VhRNP`.
+
+All 32 templates and ten staff variants: five observations at concurrency 1 and 5 for each cache mode. **840/840 observations and 168/168 page/concurrency gates pass**. Dataset: 5,000 subscriptions, 50,000 invoices, 100,000 payments and 500 customers. The aged fixture currently contains 1,500 active subscriptions; this differs from the November active workload.
+
+| Client cache | Concurrency | Samples | p50 ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|---:|
+| cold | 1 | 210 | 141.69 | 522.37 | 709.93 |
+| cold | 5 | 210 | 299.12 | 649.45 | 753.59 |
+| warm | 1 | 210 | 76.09 | 383.03 | 665.62 |
+| warm | 5 | 210 | 124.22 | 464.46 | 640.21 |
+
+p95 uses the nearest-rank observation. Measurements retain the documented navigation-to-usable-content boundary, warm servers/database and local loopback topology. Cold means fresh client context; warm primes that context first. They do not establish cold-server, remote-network or unmeasured deployment performance. API timing is not substituted for page load.
+
+Artifacts: ignored `test-results/release-cold.json` and `release-warm.json`, with all observations, per-template summaries, hardware/browser/build/source metadata. `scripts/verify_performance_release.py` checks final navigation and measures both modes against the guarded synthetic schema, then removes its own servers. Development public subscriptions were verified unchanged at 74; their creation dates predate this release verification.
+
+## Historical November verification (retained)
+
 Final measured gate: **PASS**, 2026-11-03T10:38:38.599031+00:00. All 32 templates and ten staff variants were measured five times at concurrency one and five: **420 observations, every load below 2,000 ms**.
 
 ## Measured environment and boundary

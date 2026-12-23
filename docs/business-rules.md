@@ -113,3 +113,8 @@ Revenue received uses payment date within selected inclusive dates (query as hal
 | Overdue | Due 10 October, remaining 100, business date 11 October | Overdue; same invoice on 10 October is not overdue |
 
 Examples are design expectations, not implemented tests. [architecture.md](architecture.md) records remaining human acceptance and implementation gates.
+
+
+## Existing-customer add-on sales eligibility
+
+Sales-availability dates govern new subscriptions and renewals. ADDON_CHANGE inside an accepted active term may proceed after that sales window closes, while retaining the term expiry, interval and frozen policy. The plan must still be active; product/quantity/pricing/authorization and future unbilled-boundary checks remain authoritative. Preview, customer request, operational approval and agreement snapshot use the same distinction.

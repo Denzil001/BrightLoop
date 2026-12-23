@@ -1,5 +1,10 @@
 # Autonomous development status
 
+Corrective implementation commit: `6b413b1`. Current delivery evidence is consolidated in RELEASE_STATUS.md: 199 backend tests, fresh email/lifecycle/rehearsal verification, 840 passing cold/warm loads, 84 accessibility observations and one explicitly retained upstream dependency advisory. Older completion claims below were superseded after the independent audit.
+
+Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
+
+
 Final local release checkpoint (3 November 2026): **Phases 0–9 PASS**. All planned software, source/action/API, financial, setup and linked-demo gates have current evidence. Final verification and handoff are recorded at the end; older sections are historical checkpoints. The release is integrated on codex/finish-brightloop.
 
 The user authorized fixing the remaining issues and completing all remaining phases here, without further phase-acceptance prompts. This supersedes manual approval pauses, not requirements, security constraints or test gates. Full project completion remains the objective. Accepted D01-D10 in business-rules.md remain authoritative.
