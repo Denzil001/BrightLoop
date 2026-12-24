@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 import uuid
 from typing import Generator, List, Optional
 from fastapi import Cookie, Depends, Header, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.core.security import hash_token
@@ -12,8 +12,21 @@ from app.models.customers import Customer
 from app.models.users import AuthChallenge, Session as UserSession, User
 
 
-def get_current_db() -> Generator[Session, None, None]:
-    yield from get_db()
+def get_current_db(request: Request, root: Session = Depends(get_db)) -> Generator[Session, None, None]:
+    from app.services.workspaces import resolve_workspace, scoped_factory, workspace_info
+    slug = request.headers.get("X-Workspace-Slug") or request.cookies.get("brightloop_workspace") or "brightloop"
+    workspace = resolve_workspace(root, slug)
+    info = workspace_info(workspace)
+    root_schema = root.scalar(text("SELECT current_schema()"))
+    if info["tenant_schema"] == root_schema:
+        root.info.update(info)
+        yield root
+    else:
+        factory = scoped_factory(root.get_bind(), info)
+        # Release the registry read connection before acquiring a company one.
+        root.rollback()
+        with factory() as db:
+            yield db
 
 
 def get_app_settings() -> Settings:

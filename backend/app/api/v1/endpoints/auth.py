@@ -83,6 +83,8 @@ def register(
         role=user.role,
         active=user.active,
         customer_id=customer.id if customer else None,
+        workspace={"id": db.info["workspace_id"], "name": db.info["workspace_name"], "slug": db.info["workspace_slug"]}
+            if db.info.get("workspace_id") else None,
     )
     created_location(response, "auth/me")
     return RegisterResponse(message=message, requires_verification=False, user=user_dto)
@@ -175,6 +177,8 @@ def login(
         path="/",
     )
 
+    response.set_cookie("brightloop_workspace", db.info.get("workspace_slug", "brightloop"),
+                        max_age=settings.SESSION_MAX_AGE_SECONDS, secure=is_prod, samesite="lax", path="/")
     response.headers["X-CSRF-Token"] = raw_csrf_token
 
     customer = db.scalar(select(Customer).where(Customer.user_id == user.id)) if user.role == "CUSTOMER" else None
@@ -186,6 +190,8 @@ def login(
         role=user.role,
         active=user.active,
         customer_id=customer.id if customer else None,
+        workspace={"id": db.info["workspace_id"], "name": db.info["workspace_name"], "slug": db.info["workspace_slug"]}
+            if db.info.get("workspace_id") else None,
     )
 
     return LoginResponse(user=user_dto, csrf_token=raw_csrf_token)
@@ -221,6 +227,8 @@ def get_me(
         role=user.role,
         active=user.active,
         customer_id=customer.id if customer else None,
+        workspace={"id": db.info["workspace_id"], "name": db.info["workspace_name"], "slug": db.info["workspace_slug"]}
+            if db.info.get("workspace_id") else None,
     )
 
 

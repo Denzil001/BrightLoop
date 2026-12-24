@@ -28,8 +28,9 @@ def test_v1_health_and_ready(client: TestClient):
     assert res_r.json()["status"] == "ready"
 
 
-def test_company_meta(client: TestClient):
-    response = client.get("/api/v1/meta")
+def test_company_meta(client: TestClient, admin_auth):
+    assert client.get("/api/v1/meta").status_code == 401
+    response = client.get("/api/v1/meta", headers={"Authorization": f"Bearer {admin_auth['token']}"})
     assert response.status_code == 200
     data = response.json()
     assert data["company_name"] == "Brightloop Technologies Private Limited"

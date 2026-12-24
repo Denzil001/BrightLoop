@@ -186,7 +186,7 @@ def register_customer_flow(
         db.flush()
 
         # Send verification link
-        sent = send_customer_verification_email(email_norm, name, raw_token)
+        sent = send_customer_verification_email(email_norm, name, raw_token, *((db.info["workspace_slug"],) if db.info.get("workspace_slug") else ()))
         if not sent:
             challenge.delivery_status = "FAILED"
             db.commit()
@@ -324,7 +324,7 @@ def request_password_reset(db: DbSession, email: str) -> None:
             db.add(challenge)
 
         db.flush()
-        sent = send_password_reset_email(email_norm, user.name, raw_token)
+        sent = send_password_reset_email(email_norm, user.name, raw_token, *((db.info["workspace_slug"],) if db.info.get("workspace_slug") else ()))
         if sent:
             challenge.delivery_status = "SENT"
         else:

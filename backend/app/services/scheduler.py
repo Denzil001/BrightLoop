@@ -18,6 +18,15 @@ from app.services.billing_runs import run_billing, run_lock_key
 LOCK_KEY = 731058204931
 
 
+def workspace_lock_key(session_factory):
+    info = getattr(session_factory, "kw", {}).get("info", {})
+    if info.get("workspace_slug", "brightloop") == "brightloop":
+        return LOCK_KEY
+    import hashlib
+    return int.from_bytes(hashlib.sha256(("workspace_scheduler:" + info["workspace_id"]).encode()).digest()[:8], "big", signed=True)
+
+
+
 def scheduler_status(db):
     state = db.get(SchedulerState, 1)
     if state is None:
@@ -64,8 +73,9 @@ def scheduler_tick(interval_seconds=60, max_batches=10, session_factory=SessionL
     as_of = as_of or get_business_today()
     if as_of > get_business_today():
         raise ValueError("Future scheduler dates are not allowed.")
+    lock_key = workspace_lock_key(session_factory)
     with lock_engine.connect() as lock:
-        acquired = lock.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": LOCK_KEY})
+        acquired = lock.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": lock_key})
         lock.commit()
         if not acquired:
             return {"state": "SKIPPED", "reason": "ANOTHER_WORKER_ACTIVE", "batches": 0}
@@ -122,7 +132,7 @@ def scheduler_tick(interval_seconds=60, max_batches=10, session_factory=SessionL
             raise
         finally:
             lock.rollback()
-            lock.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": LOCK_KEY})
+            lock.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock_key})
             lock.commit()
 
 
@@ -130,8 +140,9 @@ def mark_worker_stopped(last_run_id, session_factory=SessionLocal, lock_engine=e
     """Do not overwrite a newer worker's status when this process exits."""
     if not last_run_id:
         return
+    lock_key = workspace_lock_key(session_factory)
     with lock_engine.connect() as lock:
-        acquired = lock.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": LOCK_KEY})
+        acquired = lock.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": lock_key})
         lock.commit()
         if not acquired:
             return
@@ -142,5 +153,5 @@ def mark_worker_stopped(last_run_id, session_factory=SessionLocal, lock_engine=e
                     state.state, state.heartbeat_at = "STOPPED", get_business_now()
                     db.commit()
         finally:
-            lock.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": LOCK_KEY})
+            lock.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": lock_key})
             lock.commit()

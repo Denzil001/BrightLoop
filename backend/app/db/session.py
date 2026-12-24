@@ -1,5 +1,5 @@
 from typing import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
@@ -22,3 +22,13 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+@event.listens_for(Session, "after_begin")
+def apply_workspace_scope(session, transaction, connection):
+    schema = session.info.get("tenant_schema")
+    if schema:
+        import re
+        if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", schema):
+            raise ValueError("Invalid internal workspace schema")
+        connection.execute(text("SELECT set_config('search_path', :schema, true)"), {"schema": schema})

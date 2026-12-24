@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from app.api.contracts import validate_query_parameters
 from app.api.v1.endpoints import (
     auth,
+    workspaces,
     customers,
     discounts,
     health,
@@ -40,3 +41,5 @@ api_router.include_router(invoices.router, prefix="/invoices", tags=["invoices"]
 api_router.include_router(billing_runs.router, prefix="/billing-runs", tags=["billing-runs"])
 api_router.include_router(payments.router, prefix="/payments", tags=["payments"])
 api_router.include_router(reporting.router, tags=["dashboard", "reports"])
+
+api_router.include_router(workspaces.router, prefix="/workspaces", tags=["company workspaces"])

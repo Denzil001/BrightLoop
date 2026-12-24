@@ -56,17 +56,20 @@ def send_email(
         return False
 
 
-def frontend_link(path: str, token: str) -> str:
+def frontend_link(path: str, token: str, workspace_slug: str | None = None) -> str:
     origin = get_settings().FRONTEND_ORIGIN.split(",")[0].strip().rstrip("/")
     parsed = urlsplit(origin)
     if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path:
         raise ValueError("Configure a valid primary frontend origin")
     from urllib.parse import urlencode
-    return f"{origin}/{path}?{urlencode({'token': token})}"
+    query = {"token": token}
+    if workspace_slug:
+        query["workspace"] = workspace_slug
+    return f"{origin}/{path}?{urlencode(query)}"
 
 
-def send_password_reset_email(to_email: str, recipient_name: str, raw_token: str) -> bool:
-    reset_url = frontend_link("reset-password", raw_token)
+def send_password_reset_email(to_email: str, recipient_name: str, raw_token: str, workspace_slug: str | None = None) -> bool:
+    reset_url = frontend_link("reset-password", raw_token, workspace_slug)
     subject = "Reset your Brightloop password"
     body_text = f"""Hello {recipient_name},
 
@@ -93,8 +96,8 @@ The Brightloop Team
     return send_email(to_email, subject, body_text, body_html)
 
 
-def send_customer_verification_email(to_email: str, recipient_name: str, raw_token: str) -> bool:
-    verify_url = frontend_link("register", raw_token)
+def send_customer_verification_email(to_email: str, recipient_name: str, raw_token: str, workspace_slug: str | None = None) -> bool:
+    verify_url = frontend_link("register", raw_token, workspace_slug)
     subject = "Verify and connect your Brightloop account"
     body_text = f"""Hello {recipient_name},
 
