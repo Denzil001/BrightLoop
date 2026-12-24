@@ -13,6 +13,8 @@ Every required field is NOT NULL. Nullable fields below are explicitly optional.
 
 ## Entities, fields and constraints
 
+Company expansion: the root-only `workspaces` table has UUID primary key, unique public `slug`, unique generated `schema_name`, display name, issuer JSONB, active flag, optimistic version and timestamps. Existing business tables remain in the root schema under `brightloop`; every new company has its own copy of the domain schema. The uniqueness rules below apply within each company, so one email may independently belong to multiple companies. No domain foreign key crosses company schemas. Company registration commits schema DDL, all migrations, administrator and registry together, or rolls them all back. See [COMPANY_WORKSPACES.md](COMPANY_WORKSPACES.md).
+
 Common `id`, created_at and FK indexes are omitted from field lists only for readability. Every referenced child has its parent FK; explicit indexes below follow actual screens/queries.
 
 | Entity | Main fields and constraints | Purpose |

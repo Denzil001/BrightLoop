@@ -4,14 +4,14 @@ Persistent instructions for coding agents working in `makeaton-initial`.
 
 ## 1. Scope and sources
 
-Build a responsive subscription management web application for ADMIN, STAFF and CUSTOMER.
+Build a responsive subscription management platform where different companies self-register their own ADMIN, provision STAFF, and manage their own CUSTOMER accounts and subscriptions. The user-authorized company expansion in docs/COMPANY_WORKSPACES.md supersedes the earlier single-company interpretation.
 
 - Product source: the supplied four-page Subscription Management System PDF.
 - Evaluation source: the evaluator's welcome message supplied by the team. It emphasizes database design most strongly, backend APIs, local relational persistence, dynamic data, input validation, readable modular code, performance, security, usability, debugging, Git participation and shared understanding.
 - Team stack: Next.js App Router, React, TypeScript, Tailwind CSS, FastAPI, Pydantic, PostgreSQL, SQLAlchemy 2.x, Alembic, Pytest and Playwright. React Hook Form/Zod support forms; TanStack Query may manage server state. Accessible shadcn/ui primitives and Lucide icons may be used.
 - PostgreSQL is the final source of truth. Use one frontend, one backend and one database. Keep third-party APIs minimal and use local SMTP testing for email. BaaS platforms and novelty infrastructure are outside the agreed approach.
 
-Before planning or implementing a phase, read [BUILD_GUIDE.md](BUILD_GUIDE.md) for sequencing, business defaults and acceptance gates. Before changing navigation, pages, forms, permissions or user actions, read [docs/USER_FLOWS.md](docs/USER_FLOWS.md) for the 32-page inventory and complete role journeys. These files replace the previous 19-stage guide; phase numbering is now 0-9.
+Before planning or implementing a phase, read [BUILD_GUIDE.md](BUILD_GUIDE.md) for sequencing, business defaults and acceptance gates. Before changing navigation, pages, forms, permissions or user actions, read [docs/USER_FLOWS.md](docs/USER_FLOWS.md) for the original inventory and docs/COMPANY_WORKSPACES.md for the expanded 35-page inventory and complete role journeys. These files replace the previous 19-stage guide; phase numbering is now 0-9.
 
 The evaluator does not prescribe this exact stack or a complete ranked scoring rubric. The database emphasis and the other named evaluation criteria are confirmed; the chosen stack is a team decision.
 
@@ -30,7 +30,7 @@ Do not claim commands, tests, migrations, performance measurements or manual che
 ## 3. Architecture
 
 - Version API routes under `/api/v1`. Use thin route handlers, Pydantic input/output schemas and domain service modules.
-- Inject database sessions, current-user dependencies, role policies and ownership checks.
+- Inject company-scoped database sessions, current-user dependencies, role policies and ownership checks. Domain routes must use get_current_db; raw get_db is reserved for platform registry/health operations. A workspace selector is not authorization: validate the session in its company schema. Preserve scope in billing factories/workers and email links. Apply migrations to every registered company schema, never just the platform root.
 - Keep financial calculations, state transitions, permissions and billing in the backend. The browser submits intent and identifiers; the backend authorizes those identifiers and computes authoritative values.
 - Centralize frontend API/error handling. Use reusable accessible components and form validation; backend validation remains authoritative.
 - Use PostgreSQL filtering, stable sorting and pagination for collections. Aggregate dashboard metrics in SQL instead of downloading entire tables.
@@ -65,7 +65,7 @@ Do not claim commands, tests, migrations, performance measurements or manual che
 
 ## 6. UX and tests
 
-- Follow the page inventory: 4 public, 10 shared operational, 11 admin-only and 7 customer page templates. Tabs, dialogs and document downloads are not extra pages.
+- Follow the current page inventory: 6 public, 10 shared operational, 12 admin-only and 7 customer page templates (35 total). Tabs, dialogs and document downloads are not extra pages.
 - Every visible action must work. Provide loading, empty, success, validation, error and retry states; preserve user input on recoverable failures.
 - Use consistent layout/color/spacing, accessible labels, keyboard controls, responsive tables/forms and confirmation for destructive or consequential actions.
 - Live application content comes from persisted data. Static fixtures are for development/tests only.

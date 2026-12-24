@@ -11,7 +11,13 @@ Inspected branch: `v2-DEN` (commit `c5e29fd`). Existing planning, environment he
 
 The repository now contains frontend/backend applications, dependency manifests, SQLAlchemy models, Alembic migrations and PostgreSQL/browser tests. Existing teammate changes are preserved. No commit, push or ownership assignment to real teammates is inferred from implementation work.
 
-Read [business-rules.md](business-rules.md) for decisions/examples; [database-design.md](database-design.md) for entities/constraints; [api-design.md](api-design.md) for routes/permissions; [USER_FLOWS.md](USER_FLOWS.md) for the unchanged 32-template interface; [PLANNING_VERIFICATION.md](PLANNING_VERIFICATION.md) for source traceability.
+Read [business-rules.md](business-rules.md) for decisions/examples; [database-design.md](database-design.md) for entities/constraints; [api-design.md](api-design.md) for routes/permissions; [USER_FLOWS.md](USER_FLOWS.md) for the current 35-template interface; [PLANNING_VERIFICATION.md](PLANNING_VERIFICATION.md) for original source traceability.
+
+## Company workspace extension
+
+The clarified product supports independent companies registering their own first administrator. One application/database hosts a root workspace registry and one generated PostgreSQL schema per new company; existing root business records are preserved as workspace `brightloop`. Each schema contains the same domain tables, foreign keys, unique constraints and immutable-payment triggers. Company schemas omit the root registry. See [COMPANY_WORKSPACES.md](COMPANY_WORKSPACES.md) for onboarding, account scope and verified isolation.
+
+The request dependency resolves the workspace slug through the root registry, releases its lookup connection, and provides a scoped session. A SQLAlchemy transaction hook reapplies that schema's search path for every transaction without a public fallback. Sessions, reset/link tokens and all roles belong to one company. Billing factories and scheduler jobs carry the same context, while invoice issuer data is snapshotted from company settings. There is no cross-company membership or platform-superadmin UI. Migrate every registered schema with `scripts/migrate_workspaces.py`.
 
 ## Architecture
 
