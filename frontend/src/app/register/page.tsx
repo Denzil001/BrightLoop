@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PasswordChecklist } from "@/components/PasswordChecklist";
-import { apiClient, ApiError } from "@/lib/api";
+import { apiClient, ApiError, workspaceSlug } from "@/lib/api";
 
 export default function RegisterPage() {
   return (
@@ -18,6 +18,9 @@ function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const verifyToken = searchParams.get("token");
+
+  const [workspace, setWorkspace] = useState(searchParams.get("workspace") || "brightloop");
+  useEffect(() => {if (!searchParams.get("workspace")) setWorkspace(workspaceSlug());}, [searchParams]);
 
   // Standard registration state
   const [name, setName] = useState("");
@@ -77,6 +80,7 @@ function RegisterContent() {
         requires_verification: boolean;
       }>("/auth/register", {
         method: "POST",
+        headers: {"X-Workspace-Slug": workspace},
         body: JSON.stringify({
           name,
           email,
@@ -88,7 +92,7 @@ function RegisterContent() {
       if (res.requires_verification) {
         setSuccessMessage(res.message);
       } else {
-        router.push("/login?registered=true");
+        router.push(`/login?registered=true&workspace=${encodeURIComponent(workspace)}`);
       }
     } catch (err) {
       if (err instanceof ApiError) {
@@ -126,7 +130,7 @@ function RegisterContent() {
                 Your email has been verified and linked to your customer records.
               </p>
               <Link
-                href="/login"
+                href={`/login?workspace=${encodeURIComponent(workspace)}`}
                 className="inline-block py-2.5 px-6 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md text-sm transition"
               >
                 Sign in to your account
@@ -140,7 +144,7 @@ function RegisterContent() {
                 {verificationError}
               </div>
               <Link
-                href="/register"
+                href={`/register?workspace=${encodeURIComponent(workspace)}`}
                 className="text-sm text-blue-600 hover:text-blue-700 font-medium"
               >
                 Back to registration
@@ -179,7 +183,7 @@ function RegisterContent() {
             </p>
             <div className="mt-6">
               <Link
-                href="/login"
+                href={`/login?workspace=${encodeURIComponent(workspace)}`}
                 className="text-sm font-medium text-blue-700 hover:underline"
               >
                 Return to sign in
@@ -188,6 +192,7 @@ function RegisterContent() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+          <label className="block text-sm font-medium">Company workspace<input id="customer-workspace" className="mt-1 w-full rounded border border-slate-300 px-3 py-2" required minLength={3} maxLength={48} value={workspace} onChange={e => setWorkspace(e.target.value.toLowerCase())} /></label>
             <div>
               <label
                 htmlFor="name"
@@ -300,7 +305,7 @@ function RegisterContent() {
         <div className="mt-6 pt-6 border-t border-slate-100 text-center text-sm text-slate-600">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={`/login?workspace=${encodeURIComponent(workspace)}`}
             className="text-blue-600 hover:text-blue-700 font-medium"
           >
             Sign in

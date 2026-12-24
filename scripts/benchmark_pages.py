@@ -40,7 +40,7 @@ def source_fingerprint():
 
 def inventory(manifest):
     rows = re.findall(r"\| ([PIAC]\d{2}) \| `([^`]+)`", (ROOT / "BUILD_GUIDE.md").read_text(encoding="utf-8"))
-    assert len(rows) == len(set(code for code, _ in rows)) == 32
+    assert len(rows) == len(set(code for code, _ in rows)) == 35
     ids = {"customerId": "customer_id", "subscriptionId": "subscription_id", "invoiceId": "invoice_id",
         "productId": "product_id", "planId": "plan_id", "templateId": "template_id"}
     pages = []
@@ -166,7 +166,7 @@ async def run(args):
                     "max_ms": max(timings) if timings else None, "pass": all(sample["pass"] for sample in selected)})
         assert source_fingerprint() == fingerprint, "Application source changed during measurement"
         report = {"recorded_at": datetime.now(timezone.utc).isoformat(), "dataset": manifest,
-            "scope": "diagnostic subset" if args.pages else "all 32 templates and ten staff variants",
+            "scope": "diagnostic subset" if args.pages else "all 35 templates and ten staff variants",
             "selected_ids": [item["id"] for item in pages],
             "client_cache": args.client_cache,
             "warm_cache_preparation": "one completed navigation and network idle before timed navigation" if args.client_cache == "warm" else None,

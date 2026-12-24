@@ -45,7 +45,7 @@ export default function CustomerPortalLayout({
               className="flex items-center gap-2 text-blue-600 font-bold text-xl tracking-tight"
             >
               <Layers className="w-6 h-6" />
-              <span>Customer Portal</span>
+              <span className="max-w-44 truncate sm:max-w-64" title={user.workspace?.name}>{user.workspace?.name || "Customer Portal"}</span>
             </Link>
             <button type="button" className="rounded border px-3 py-2 text-sm sm:hidden" aria-expanded={navOpen} aria-controls="workspace-navigation" onClick={() => setNavOpen(!navOpen)}>Menu</button>
             <nav id="workspace-navigation" aria-label="Workspace navigation" className={`${navOpen ? "flex" : "hidden"} sm:flex max-w-full flex-wrap items-center gap-1 text-sm font-medium text-slate-700`}>

@@ -44,11 +44,12 @@ def run():
         states = {"admin": admin.storage_state(), "staff": staff_context.storage_state(),
                   "customer": customer_context.storage_state(), "public": {"cookies": [], "origins": []}}
         rows = re.findall(r"\| ([PIAC]\d{2}) \| `([^`]+)`", (ROOT / "BUILD_GUIDE.md").read_text(encoding="utf-8"))
-        assert len(rows) == 32
+        assert len(rows) == 35
         planned = {path for _, path in rows}
         actual = {"/" + path.parent.relative_to(ROOT / "frontend/src/app").as_posix()
                   for path in (ROOT / "frontend/src/app").rglob("page.tsx")}
         actual.discard("/.")
+        actual.add("/")
         assert actual == planned, {"missing": sorted(planned - actual), "extra": sorted(actual - planned)}
         cases = []
         for code, path in rows:
@@ -93,7 +94,7 @@ def run():
     violations = sum(len(report["violations"]) for report in reports)
     overflow = sum(report["overflow"] for report in reports)
     print(f"Accessibility audit: {len(reports)} observations, {violations} rule violations, {overflow} overflows.")
-    assert len(reports) == 84
+    assert len(reports) == 90
     assert violations == overflow == 0, "Inspect test-results/accessibility-audit.json"
 
 

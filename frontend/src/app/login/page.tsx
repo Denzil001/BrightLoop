@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api";
+import { ApiError, workspaceSlug } from "@/lib/api";
 
 export default function LoginPage() {
   return (
@@ -20,6 +20,8 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("returnUrl");
 
+  const [workspace, setWorkspace] = useState(searchParams.get("workspace") || "brightloop");
+  useEffect(() => {setWorkspace(workspaceSlug());}, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +34,7 @@ function LoginContent() {
     setLoading(true);
 
     try {
-      const user = await login(email, password);
+      const user = await login(email, password, workspace);
       const home = user.role === "CUSTOMER" ? "/portal" : "/app";
       router.push(returnUrl && (returnUrl === home || returnUrl.startsWith(`${home}/`)) ? returnUrl : home);
     } catch (err) {
@@ -65,6 +67,10 @@ function LoginContent() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <label className="block text-sm font-medium text-slate-700">Company workspace
+            <input id="workspace" required minLength={3} maxLength={48} pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" value={workspace} onChange={e => setWorkspace(e.target.value.toLowerCase())} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" placeholder="your-company" />
+            <span className="mt-1 block text-xs font-normal text-slate-500">Use the workspace name shared by your company. Existing demo accounts use brightloop.</span>
+          </label>
           <div>
             <label
               htmlFor="email"
@@ -92,7 +98,7 @@ function LoginContent() {
                 Password
               </label>
               <Link
-                href="/forgot-password"
+                href={`/forgot-password?workspace=${encodeURIComponent(workspace)}`}
                 className="text-xs text-blue-600 hover:text-blue-700 font-medium"
               >
                 Forgot password?
@@ -127,10 +133,11 @@ function LoginContent() {
           </button>
         </form>
 
+        <p className="mt-5 text-center text-sm"><Link className="text-blue-700 underline" href="/company/register">Register your company</Link> · <Link className="underline" href="/">Home</Link></p>
         <div className="mt-6 pt-6 border-t border-slate-100 text-center text-sm text-slate-600">
           Need an account?{" "}
           <Link
-            href="/register"
+            href={`/register?workspace=${encodeURIComponent(workspace)}`}
             className="text-blue-600 hover:text-blue-700 font-medium"
           >
             Create account

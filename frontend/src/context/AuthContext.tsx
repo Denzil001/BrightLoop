@@ -3,7 +3,7 @@
 import type React from "react";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { apiClient, ApiError } from "@/lib/api";
+import { apiClient, ApiError, workspaceSlug, pinWorkspace } from "@/lib/api";
 
 export interface User {
   id: string;
@@ -12,12 +12,13 @@ export interface User {
   role: "ADMIN" | "STAFF" | "CUSTOMER";
   active: boolean;
   customer_id?: string | null;
+  workspace?: {id: string; name: string; slug: string} | null;
 }
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (email: string, password: string, workspace?: string) => Promise<User>;
   logout: () => Promise<void>;
   authError: string;
   refreshUser: () => Promise<User | null>;
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async (): Promise<User | null> => {
     try {
       const currentUser = await apiClient<User>("/auth/me");
+      pinWorkspace(currentUser.workspace?.slug || "brightloop");
       setUser(currentUser);
       return currentUser;
     } catch {
@@ -48,11 +50,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (email: string, password: string): Promise<User> => {
+  const login = async (email: string, password: string, workspace = workspaceSlug()): Promise<User> => {
     const response = await apiClient<{ user: User; csrf_token: string }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
+      headers: {"X-Workspace-Slug": workspace},
     });
+    pinWorkspace(response.user.workspace?.slug || workspace);
     setUser(response.user);
 
     return response.user;
@@ -68,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
     }
+    pinWorkspace(null);
     setUser(null);
     router.push("/login");
   };

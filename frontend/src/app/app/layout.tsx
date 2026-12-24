@@ -54,11 +54,12 @@ export default function OperationalAppLayout({
               className="flex items-center gap-2 text-blue-600 font-bold text-xl tracking-tight"
             >
               <Layers className="w-6 h-6" />
-              <span>Brightloop</span>
+              <span className="max-w-44 truncate sm:max-w-64" title={user.workspace?.name}>{user.workspace?.name || "Brightloop"}</span>
             </Link>
             <button type="button" className="rounded border px-3 py-2 text-sm sm:hidden" aria-expanded={navOpen} aria-controls="workspace-navigation" onClick={() => setNavOpen(!navOpen)}>Menu</button>
             <nav id="workspace-navigation" aria-label="Workspace navigation" className={`${navOpen ? "flex" : "hidden"} sm:flex max-w-full flex-wrap items-center gap-1 text-sm font-medium text-slate-700 overflow-x-auto`}>
               <Link prefetch={false} href="/app" className="px-3 py-2 rounded-md hover:bg-slate-100">Overview</Link>
+              {user.role === "ADMIN" && <Link prefetch={false} href="/app/company" className="px-3 py-2 rounded-md hover:bg-slate-100">Company</Link>}
               {user.role === "ADMIN" && <Link prefetch={false} href="/app/reports" className="px-3 py-2 rounded-md hover:bg-slate-100">Reports</Link>}
               <Link prefetch={false}
                 href="/app/customers"

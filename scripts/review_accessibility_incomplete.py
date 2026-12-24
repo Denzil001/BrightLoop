@@ -27,7 +27,7 @@ def run():
             contexts[role] = browser.new_context(bypass_csp=True)
             login(contexts[role].new_page(), email, password, landing)
         cases = [(code, width, path, "public") for width in (1440, 390) for code, path in
-                 (("P02", "/register"), ("P04", "/reset-password?token=synthetic-audit-form-mode"))]
+                 (("P02", "/register"), ("P05", "/company/register"), ("P04", "/reset-password?token=synthetic-audit-form-mode"))]
         cases += [("I06", 390, f"/app/subscriptions/{subscription['id']}", "admin"),
                   ("staff:I06", 390, f"/app/subscriptions/{subscription['id']}", "staff"),
                   ("C03", 390, f"/portal/subscriptions/{subscription['id']}", "customer"),
@@ -84,7 +84,7 @@ def run():
             page.close()
         browser.close()
     (ROOT / "test-results/accessibility-incomplete-review.json").write_text(json.dumps(reports, indent=2), encoding="utf-8")
-    print("Incomplete review: 8 observations passed; no axe rules disabled.")
+    print("Incomplete review: 10 observations passed; no axe rules disabled.")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,13 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { apiClient, ApiError } from "@/lib/api";
+import { apiClient, ApiError, workspaceSlug } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
+  const [workspace, setWorkspace] = useState("brightloop");
+  useEffect(() => {setWorkspace(workspaceSlug());}, []);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -19,6 +21,7 @@ export default function ForgotPasswordPage() {
     try {
       await apiClient<{ message: string }>("/auth/forgot-password", {
         method: "POST",
+        headers: {"X-Workspace-Slug": workspace},
         body: JSON.stringify({ email }),
       });
       setSubmitted(true);
@@ -61,14 +64,14 @@ export default function ForgotPasswordPage() {
               If an account exists with <strong className="text-slate-800">{email}</strong>, a password reset link has been dispatched. The link is valid for 30 minutes.
             </p>
             <Link
-              href="/login"
+              href={`/login?workspace=${encodeURIComponent(workspace)}`}
               className="inline-block py-2 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-md text-sm transition"
             >
               Back to sign in
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4"><label className="block text-sm font-medium">Company workspace<input required minLength={3} maxLength={48} className="mt-1 w-full rounded border border-slate-300 px-3 py-2" value={workspace} onChange={e => setWorkspace(e.target.value.toLowerCase())} /></label>
             <div>
               <label
                 htmlFor="email"
@@ -101,7 +104,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-6 pt-6 border-t border-slate-100 text-center text-sm text-slate-600">
             Remembered your password?{" "}
             <Link
-              href="/login"
+              href={`/login?workspace=${encodeURIComponent(workspace)}`}
               className="text-blue-600 hover:text-blue-700 font-medium"
             >
               Back to sign in
