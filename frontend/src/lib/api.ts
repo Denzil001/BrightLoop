@@ -29,6 +29,17 @@ export class ApiError extends Error {
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api/v1";
 
+let pinnedWorkspace: string | null = null;
+export function pinWorkspace(slug: string | null) {pinnedWorkspace = slug;}
+
+export function workspaceSlug(): string {
+  if (typeof window === "undefined") return "brightloop";
+  if (/^\/(app|portal)(\/|$)/.test(window.location.pathname) && pinnedWorkspace) return pinnedWorkspace;
+  const selected = new URLSearchParams(window.location.search).get("workspace");
+  const saved = document.cookie.split("; ").find(value => value.startsWith("brightloop_workspace="));
+  return selected || (saved ? decodeURIComponent(saved.split("=")[1]) : "brightloop");
+}
+
 function getCsrfTokenFromCookie(): string | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie
@@ -57,6 +68,7 @@ export async function apiClient<T>(
   }
 
   const headers = new Headers(options.headers || {});
+  if (!headers.has("X-Workspace-Slug")) headers.set("X-Workspace-Slug", workspaceSlug());
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
@@ -68,7 +80,7 @@ export async function apiClient<T>(
     if (!csrf && typeof window !== "undefined") {
       try {
         const csrfRes = await fetch(`${API_BASE_URL}/auth/csrf`, {
-          credentials: "include",
+          credentials: "include", headers: {"X-Workspace-Slug": headers.get("X-Workspace-Slug") || "brightloop"},
         });
         if (csrfRes.ok) {
           const csrfData = await csrfRes.json();
@@ -96,7 +108,7 @@ export async function apiClient<T>(
         const errorData = await response.clone().json();
         if (errorData?.error?.message?.toLowerCase().includes("csrf")) {
           const csrfRes = await fetch(`${API_BASE_URL}/auth/csrf`, {
-            credentials: "include",
+            credentials: "include", headers: {"X-Workspace-Slug": headers.get("X-Workspace-Slug") || "brightloop"},
           });
           if (csrfRes.ok) {
             const csrfData = await csrfRes.json();

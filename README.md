@@ -1,6 +1,6 @@
 # Brightloop Subscription Management System
 
-This repository hosts Brightloop, a subscription management web application built for ADMIN, STAFF and CUSTOMER roles.
+BrightLoop lets companies register their own workspace, appoint administrators and staff, and manage their customers' subscriptions, invoices and payments. Each company has isolated records in PostgreSQL.
 
 Current release status and verification limits: [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md). Older phase counts below describe historical checkpoints.
 OODOxMakethon'26
@@ -86,11 +86,9 @@ if (-not (Test-Path backend/.venv/Scripts/python.exe)) { python -m venv backend/
 backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 ```
 
-2. Run Alembic database migrations on development database (`brightloop_dev`):
+2. Apply migrations to the platform and every registered company in development (`brightloop_dev`):
 ```powershell
-cd backend
-.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
-cd ..
+backend/.venv/Scripts/python.exe scripts/migrate_workspaces.py
 ```
 
 3. Run backend unit, authentication, catalog, pricing, and PostgreSQL constraint test suite:
@@ -100,7 +98,7 @@ backend\.venv\Scripts\python.exe -m pytest backend/tests -v
 ```
 The backend test suite executes against the isolated `brightloop_test` database, exercising check constraints, composite unique/foreign keys, partial unique indexes, total identity, payment validation, financial deletion safety, Argon2id password complexity, login/logout, CSRF protection, token expiry, admin bootstrap, staff RBAC/deactivation, customer isolation, Retry-After header preservation, truthful email delivery status handling, products & 560 variant price adjustment, non-negative checks, tax rules and bounds, discount revisions & prospective deactivation with historical cutoff immutability, quotation template final state validation & inactive catalog protection, sanitized database constraint error responses (no raw SQL/internals leaked), and authoritative Decimal pricing calculations (including the ₹2,888.64 worked acceptance case, plan availability windows, rejection of fabricated entitlements or excess included quantities, required override reasons for negotiated prices, revision-aware pinned terms, and integer minor-unit proportional fixed discount allocation).
 
-4. Bootstrap initial system administrator (local CLI):
+4. Create a company from the public home after starting the application. This provisions its first administrator automatically. The following optional local CLI creates an administrator only in the preserved `brightloop` workspace, for development/recovery:
 ```powershell
 backend\.venv\Scripts\python.exe scripts/bootstrap_admin.py --email admin@brightloop.test --name "System Administrator" --password "Admin@Secure123"
 ```
@@ -164,7 +162,15 @@ npm run build
 npm run start -- --hostname 127.0.0.1
 ```
 Open [http://localhost:3000](http://localhost:3000) for the application landing page.
-Check [backend liveness](http://localhost:8000/api/v1/health) and [database readiness](http://localhost:8000/api/v1/ready) for local startup diagnostics. The frontend follows the 32-page inventory in docs/USER_FLOWS.md.
+Check [backend liveness](http://localhost:8000/api/v1/health) and [database readiness](http://localhost:8000/api/v1/ready) for local startup diagnostics. The frontend has 35 page templates, including the public home, company registration and company settings; see docs/USER_FLOWS.md.
+
+## Company, staff and customer access
+
+Open [the home page](http://localhost:3000), choose **Create company**, and enter the company name, unique workspace name and first administrator's details. Successful registration signs that administrator into `/app`. In **Company**, set invoice issuer/contact details and copy workspace-specific sign-in/customer registration links. In **Staff**, add operational users. Staff sign in with the same workspace name and their own credentials. Customers use that company's registration link and access `/portal`.
+
+[Sign in](http://localhost:3000/login) takes workspace name, email and password. Existing project accounts use workspace **brightloop**; their records and credentials are preserved. The same email can belong to independent companies. A browser uses one active login at a time; an older tab keeps its original company scope and requires sign-in again after another tab switches company. See [company journeys and isolation design](docs/COMPANY_WORKSPACES.md).
+
+One database stores a platform registry and a separate generated schema for each new company. Always use `scripts/migrate_workspaces.py` after pulling schema changes; a root-only Alembic upgrade does not upgrade company schemas. Backups must include the registry and all registered schemas. `/api/v1/meta` requires authentication and returns the selected company's issuer details.
 
 Evaluation preparation: [walkthrough and team handoff](docs/EVALUATOR_DEMO.md), [accessibility and keyboard evidence](docs/ACCESSIBILITY_VERIFICATION.md), and [final acceptance](docs/FINAL_ACCEPTANCE.md). Historical phase evidence is in docs/DEVELOPMENT_STATUS.md; current verification and residual risks are in docs/RELEASE_STATUS.md.
 
@@ -192,6 +198,8 @@ backend/.venv/Scripts/python.exe scripts/run_billing.py
 backend/.venv/Scripts/python.exe scripts/run_billing.py --drain
 # Limit a diagnostic/recovery run to a known subscription:
 backend/.venv/Scripts/python.exe scripts/run_billing.py --subscription-id SUBSCRIPTION_UUID
+# Run only the selected company's bounded batch:
+backend/.venv/Scripts/python.exe scripts/run_billing.py --workspace acme
 ```
 
 Invoices begin as operational drafts. Staff/admin may correct billing metadata, confirm, cancel only when completely unpaid, and send issued non-cancelled invoices to the snapshotted billing email. Customer pages show only owned issued documents, including their marked historical cancellations. Cancellation preserves the period identity and discount consumption. Zero-total confirmation settles without creating a payment. PDF generation is local through ReportLab; email reuses the configured SMTP adapter and attaches the PDF. Delivery failures are persisted and explicit retries do not pretend delivery was guaranteed.
@@ -210,7 +218,7 @@ Phase 7 verification: 126 backend tests passed; production build passed; three r
 
 ## Scheduling and security verification
 
-The scheduler is a separate process, with PostgreSQL advisory ownership locks, bounded continuation and persisted heartbeat/status. Run `backend/.venv/Scripts/python.exe scripts/run_scheduler.py --interval-seconds 60` from the root to keep automatic billing active. It creates draft invoices; it does not automatically issue or email them. The browser verification leaves its scoped worker STOPPED, as the UI truthfully reports. No reboot-persistent operating-system service was installed.
+The scheduler is a separate process, with per-company PostgreSQL advisory ownership locks, bounded continuation and persisted heartbeat/status. Run `backend/.venv/Scripts/python.exe scripts/run_scheduler.py --interval-seconds 60` from the root to keep automatic billing active for all active companies, including companies registered after startup. Add `--workspace acme` to select one company. Manual billing CLI defaults to `brightloop` unless `--workspace` is specified. The scheduler creates draft invoices; it does not automatically issue or email them. The browser verification leaves its scoped worker STOPPED, as the UI truthfully reports. No reboot-persistent operating-system service was installed.
 
 Phase 8 backend verification: 138 passed, including real timer-process replay, orphan/live-run recovery, frozen auto-close policy, parallel shared PostgreSQL authentication limits and password-reset/session races. Production frontend build passed; core browser/Mailpit journeys passed five; hardening browser journeys passed four. Bandit, pinned Python dependency audit and npm runtime audit reported no findings after a PostCSS override. See [operating instructions](docs/OPERATIONS.md), [security scope/evidence](docs/SECURITY_VERIFICATION.md), and [current development status](docs/DEVELOPMENT_STATUS.md). Recorded Phase 9 results are historical; consult the current release status for the latest verification.
 

@@ -7,23 +7,25 @@ Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated pha
 
 Complete proposed first-release interface for the supplied PDF and evaluator expectations. Read [BUILD_GUIDE.md](../BUILD_GUIDE.md) for proposed business defaults and phase gates. Team acceptance of those defaults is required in Phase 0. This document describes planned behavior, not implemented functionality.
 
-**Exactly 32 page templates:**
+**Current inventory: 35 page templates.** The authorized company expansion adds public home (P00), company registration (P05) and admin company settings (A12). Every business journey runs inside the selected company; see [COMPANY_WORKSPACES.md](COMPANY_WORKSPACES.md) for isolation and provisioning details.
+
+**Current page groups:**
 
 | Group | IDs | Count | Access |
 |---|---|---:|---|
-| Public authentication | P01-P04 | 4 | Visitors; token modes validate their token |
+| Public home/authentication | P00-P05 | 6 | Visitors; token modes validate their token |
 | Shared operations | I01-I10 | 10 | Admin and staff |
-| Admin configuration/control | A01-A11 | 11 | Admin |
+| Admin configuration/control | A01-A12 | 12 | Company admin |
 | Customer portal | C01-C07 | 7 | Customer, own records only |
-| Total | | 32 | |
+| Total | | 35 | |
 
-Admin accesses 21 internal templates, staff 10, customers 7. Dynamic records share one template. Role variants of the same dashboard count once. Tabs, dialogs/drawers, confirmation screens, pagination, redirects, error states, email-link modes and PDF responses do not add pages.
+Admin accesses 22 internal templates, staff 10, customers 7. Dynamic records share one template. Role variants of the same dashboard count once. Tabs, dialogs/drawers, confirmation screens, pagination, error states, email-link modes and PDF responses do not add pages.
 
-There is no separate marketing home, quotations list, variant list, payment form page, settings suite, audit page or request inbox. Those functions are embedded where specified below. `/` redirects to `/login` or the authenticated role landing page. Admin/staff land at `/app`; customers at `/portal`. During construction, redirect to a delivered permitted page until dashboards exist.
+`/` is always the public product home, with Create company and Sign in actions and an Open workspace link for authenticated visitors. Company registration creates the first company admin and opens `/app`. Login takes workspace, email and password; admin/staff land at `/app`, customers at `/portal`. Quotations, variants, payment forms, audit events and requests remain embedded in the existing pages.
 
 Navigation:
 
-- Admin: Dashboard; Customers; Subscriptions; Invoices; Payments; Catalog (Products, Plans, Taxes, Discounts, Quotation templates); Staff; Reports; Billing runs. Profile/logout in account menu.
+- Admin: Dashboard; Customers; Subscriptions; Invoices; Payments; Catalog (Products, Plans, Taxes, Discounts, Quotation templates); Staff; Reports; Billing runs; Company. Profile/logout in account menu.
 - Staff: Dashboard; Customers; Subscriptions; Invoices; Payments. Profile/logout in account menu. Catalog selectors inside forms use authorized read APIs, without access to admin configuration pages.
 - Customer: Overview; Subscriptions; Invoices; Payments; Profile. Logout in account menu.
 - Subscriptions includes Quotations and Pending requests filters; these do not create separate modules.
@@ -34,6 +36,7 @@ Navigation:
 | Action | Admin | Staff | Customer |
 |---|---|---|---|
 | Provision/deactivate staff | Yes | No | No |
+| Edit company issuer/settings | Own company | No | No |
 | Configure catalog/taxes/discounts/templates | Yes | No | No |
 | Select operational catalog/assign existing valid discount | Yes | Yes | Own agreed pricing only |
 | Manage customer records | Yes | Yes | Own allowed profile fields |
@@ -60,19 +63,31 @@ Backend policies enforce this matrix, including document/report routes. Customer
 - Stale conflict: explain and refresh. Mail failure: show retry without undoing invoice/payment. Financial history has no hard-delete controls.
 - Hide not-yet-delivered navigation/tabs during phased development. Every final visible control must work.
 
-## 3. Public pages - 4
+## 3. Public pages - 6
+
+### P00 - Public product home
+
+**Route:** `/`. **Scope:** Company expansion.
+
+BrightLoop product introduction, Create company, Sign in and Customer access actions. Authenticated visitors also get Open workspace with their company name. Preserve a public home at this URL for every role; use responsive navigation and working links.
+
+### P05 - Company registration
+
+**Route:** `/company/register`. **Scope:** Company expansion.
+
+Company name, unique workspace name, administrator name/email, password and confirmation, with a visible password checklist. Validate slug format and reserved/duplicate names, email, required text and password complexity. Preserve input on recoverable errors and guard unsaved navigation. Create company schema, migrations, first administrator and registry entry in one transaction, then sign into that workspace and open `/app`. Staff accounts are subsequently created by that company's admin.
 
 ### P01 - Login
 
 **Route:** `/login`. **Phase:** 2.
 
-Email, password, show/hide password, Sign in, Create account and Forgot password links. Validate format/required fields; safe invalid-credentials message and rate-limit retry guidance. On success, use backend role for authorized landing/return destination. No role selector or staff/admin public registration.
+Workspace name, email, password, show/hide password, Sign in, Customer registration, Create company and Forgot password links. Validate format/required fields; safe invalid-credentials message and rate-limit retry guidance. On success, use backend role for authorized landing/return destination. No role selector or public staff creation. Company registration creates only that company's first administrator.
 
 ### P02 - Customer registration
 
 **Route:** `/register`. **Phase:** 2.
 
-Full name, email, password, confirmation and optional company name. Visible password checklist: at least 9 characters, uppercase, lowercase, special character. Sign up creates only CUSTOMER; validation, submission and completion states; Sign in link.
+Workspace name (prefilled by the company link), full name, email, password, confirmation and optional customer organization name. Visible password checklist: at least 9 characters, uppercase, lowercase, special character. Sign up creates only CUSTOMER inside the selected workspace; validation, submission and completion states; scoped Sign in link.
 
 If a matching operational customer exists without a login, send an expiring verification link before associating its records. It returns to this same route in verification mode; consume it and finalize the pending signup atomically. Do not expose existing details before verification. An existing registered login cannot be claimed/overwritten. Hash pending passwords; scrub emailed bearer tokens from logs.
 
@@ -80,7 +95,7 @@ If a matching operational customer exists without a login, send an expiring veri
 
 **Route:** `/forgot-password`. **Phase:** 2.
 
-Email, Send reset link, Back to sign in and generic completion message independent of account existence. Invalid email gets a field message. Use configured SMTP/local inbox; requests are rate-limited. Do not display/log a reset URL as a development shortcut.
+Workspace name, email, Send reset link, scoped Back to sign in and generic completion message independent of account existence. Invalid email gets a field message. Use configured SMTP/local inbox; requests are rate-limited. Reset links retain company scope. Do not display/log a reset URL as a development shortcut.
 
 ### P04 - Reset password
 
@@ -162,7 +177,7 @@ Search customer/invoice/reference; date/method filters; paginated columns paymen
 
 Own name/contact fields; read-only login email/role. Change password dialog: current/new/confirmation, password validation and session-revocation feedback. Save changes only permitted own fields. Profile cannot administer staff or change role. Logout remains in the global account menu.
 
-## 5. Admin-only pages - 11
+## 5. Admin-only pages - 12
 
 ### A01 - Staff management
 
@@ -237,6 +252,12 @@ Show empty/error states and query time. SQL-backed values reconcile to persisted
 Run history: as-of business date, trigger type, start/end, state, created/already-processed/failed counts, remaining backlog. Run now confirmation defaults to today and rejects future dates in the live UI. Expand a run in-place for subscription/period outcomes, safe errors and invoice/subscription links.
 
 Retry failed/remaining work calls the same idempotent service and rechecks eligibility. Partial failure stays visible. Scheduler state uses actual configured/runtime information; otherwise show truthful unconfigured state. Scheduling is configured in deployment instructions, not a fake toggle.
+
+### A12 - Company settings
+
+**Route:** `/app/company`. **Scope:** Company expansion; ADMIN only.
+
+Company name, tax/GST number, billing email, phone, address fields, immutable workspace name and workspace-specific login/customer registration links. Loading/error/retry states, field validation, unsaved-change protection and version conflict feedback. Save issuer settings for future invoice snapshots without changing issued documents. Staff/customer access is rejected by the backend.
 
 ## 6. Customer portal - 7
 
@@ -364,6 +385,12 @@ Account menu -> I10/C07 -> edit allowed fields/change password -> validate/persi
 | 7 | I01, A10, C01 | 3 |
 | 8 | Existing pages; scheduling/recovery | 0 |
 | 9 | Existing pages; acceptance | 0 |
-| Total | Every new template counted once | 32 |
+| Company expansion | P00, P05, A12 | 3 |
+| Total | Every new template counted once | 35 |
 
-Final acceptance covers all 32 templates, applicable F01-F15 actions, backend authorization, persisted dynamic data, responsive/keyboard use and measured performance from BUILD_GUIDE.md. Planning completeness is separate from application acceptance.
+Current acceptance covers all 35 templates, company onboarding/isolation plus applicable F01-F15 actions, backend authorization, persisted dynamic data, responsive/keyboard use and measured performance from BUILD_GUIDE.md. Historical phase reports retain their original 32-template scope. Planning completeness is separate from application acceptance.
+
+
+## Company workspace extension
+
+P00 `/` always displays the public product home; it does not redirect anonymous users to login. Create company opens P05 `/company/register`. Company registration validates a unique workspace name and creates a company administrator and isolated business schema atomically. Successful sign-in opens that company's `/app`. Login takes workspace, email and password. Customer registration/reset links retain workspace scope. A12 `/app/company` is ADMIN-only and edits future invoice issuer data; existing snapshots remain unchanged. Admin provisions staff through A01; staff manage that company's customer subscriptions using its configured plans. Each page/query/action/document is company-scoped. See COMPANY_WORKSPACES.md for permissions and isolation gates.

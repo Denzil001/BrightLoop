@@ -17,6 +17,7 @@ export default function ResetPasswordPage() {
 function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  const workspace = searchParams.get("workspace") || "brightloop";
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -70,7 +71,7 @@ function ResetPasswordContent() {
             No reset token was found in your link.
           </p>
           <Link
-            href="/forgot-password"
+            href={`/forgot-password?workspace=${encodeURIComponent(workspace)}`}
             className="inline-block py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md text-sm transition"
           >
             Request a new reset link
@@ -96,7 +97,7 @@ function ResetPasswordContent() {
           <div className="mb-4 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
             <p className="mb-2">{error}</p>
             <Link
-              href="/forgot-password"
+              href={`/forgot-password?workspace=${encodeURIComponent(workspace)}`}
               className="text-xs text-red-800 font-semibold hover:underline"
             >
               Request a new reset link →
@@ -116,7 +117,7 @@ function ResetPasswordContent() {
               Your password has been updated and all prior active sessions have been signed out.
             </p>
             <Link
-              href="/login"
+              href={`/login?workspace=${encodeURIComponent(workspace)}`}
               className="inline-block py-2.5 px-6 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md text-sm transition"
             >
               Sign in with new password

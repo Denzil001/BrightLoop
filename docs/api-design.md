@@ -7,7 +7,19 @@ Status: Implemented domains through Phase 8. Phase 9 transport consistency is im
 
 ## Shared contract
 
-All authenticated POST/PATCH/PUT/DELETE domain operations, including the read-only pricing preview POST, use session-bound X-CSRF-Token and the configured Origin/Referer policy. The common CSRF dependency includes Origin validation; clients without browser Origin/Referer can still use the documented token policy. Cookie authentication derives identity from the server session. The route declaration audit covers 68 protected domain routes and 37 POST/PATCH operations; ownership and role enforcement are additionally exercised at runtime.
+All authenticated POST/PATCH/PUT/DELETE domain operations, including the read-only pricing preview POST, use session-bound X-CSRF-Token and the configured Origin/Referer policy. The common CSRF dependency includes Origin validation; clients without browser Origin/Referer can still use the documented token policy. Cookie authentication derives identity from the server session. The current route declaration audit covers 72 protected domain routes and 39 mutations; ownership and role enforcement are additionally exercised at runtime.
+
+Company scope is selected by `X-Workspace-Slug`, then the readable `brightloop_workspace` cookie, defaulting to legacy `brightloop`. The backend resolves it through the root registry before querying a company's schema; a token from another workspace is rejected. Frontend login explicitly supplies scope and protected documents pin it until the next sign-in. Pre-auth CSRF acquisition must use the same workspace as its intended request.
+
+| Company route | Access | Behavior |
+|---|---|---|
+| POST `/workspaces` | Public, pre-auth CSRF/Origin, rate-limited | Validate company/admin fields; atomically provision; return id/name/slug, 201 |
+| GET `/workspaces/{slug}` | Public | Return id/name/slug only; no issuer contacts or internal schema names |
+| GET `/workspaces/current` | Own ADMIN | Company name, slug, issuer fields and version |
+| PATCH `/workspaces/current` | Own ADMIN, CSRF/Origin | Validated issuer update with expected_version; stale write 409 |
+| GET `/meta` | Authenticated company member | Selected company issuer and shared currency/timezone |
+
+Login still accepts email/password in its body; company scope travels in the header. Staff cannot provision companies through an authenticated administrative privilege: public registration creates an independent company and its separate first admin. Company registration does not grant access to any pre-existing company's records.
 
 JSON requests/responses; currency amounts as strings, ISO dates, UTC timestamp strings, UUIDs and server-derived role/actor. Deny by default. A = admin, S = staff, C = owning customer, P = public. Any `C` operation derives customer from the session and applies ownership in the SQL query; an arbitrary customer_id never expands access. A/S endpoints still validate nested associations.
 

@@ -8,6 +8,7 @@ import argparse
 import os
 from pathlib import Path
 import socket
+import re
 import subprocess
 import sys
 import time
@@ -71,12 +72,12 @@ def run():
                 raise RuntimeError("Local verification service did not become ready")
         runners = ["test_browser_journeys", "test_catalog_journeys", "test_subscription_journeys",
                    "test_operational_lifecycle", "test_billing_journeys", "test_payment_journeys",
-                   "test_reporting_journeys", "test_evaluator_demo", "test_discount_management", "test_collection_journeys",
+                   "test_reporting_journeys", "test_evaluator_demo", "test_discount_management", "test_company_journeys", "test_collection_journeys",
                    "test_admin_choices", "test_form_protection", "test_keyboard_journeys",
                    "test_money_journeys", "test_hardening_journeys", "audit_accessibility",
                    "review_accessibility_incomplete"]
         if options.runners:
-            assert set(options.runners) <= set(runners + ["test_discount_management"])
+            assert set(options.runners) <= set(runners + ["test_discount_management", "test_company_journeys"])
             runners = options.runners
         if any(runner in runners for runner in ("audit_accessibility", "review_accessibility_incomplete")):
             prerequisites = ["test_browser_journeys", "test_payment_journeys", "test_admin_choices"]
@@ -99,9 +100,14 @@ def run():
         for handle in handles:
             handle.close()
         with source.begin() as db:
+            table = f'{schema}.workspaces'
+            tenants = list(db.scalars(text(f'SELECT schema_name FROM "{schema}".workspaces WHERE schema_name <> :root'), {"root": schema})) if db.scalar(text("SELECT to_regclass(:table)"), {"table": table}) else []
+            for tenant in tenants:
+                assert re.fullmatch(r"bl_company_[a-f0-9]{32}", tenant)
+                db.execute(text(f'DROP SCHEMA "{tenant}" CASCADE'))
             db.execute(text(f"DROP SCHEMA {schema} CASCADE"))
         source.dispose()
-        (output / "results.json").write_text(json.dumps({"results": results, "own_schema_removed": True, "source_sha256": fingerprint, "source_unchanged": fingerprint == source_fingerprint(), "frontend_build_id": build_id}, indent=2), encoding="utf-8")
+        (output / "results.json").write_text(json.dumps({"results": results, "own_schema_removed": True, "company_schemas_removed": len(tenants), "source_sha256": fingerprint, "source_unchanged": fingerprint == source_fingerprint(), "frontend_build_id": build_id}, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

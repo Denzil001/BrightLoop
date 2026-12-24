@@ -17,8 +17,9 @@ from app.services.scheduler import scheduler_status
 router = APIRouter()
 
 
-def get_billing_session_factory():
-    return SessionLocal
+def get_billing_session_factory(db: Session = Depends(get_current_db)):
+    from app.services.workspaces import scoped_factory
+    return scoped_factory(db.get_bind(), db.info)
 
 
 def run_summary(run):

@@ -11,9 +11,9 @@ Presentation guide and historical rehearsal evidence; current rehearsal status i
 
 Use synthetic `.test` identities and clearly named demo records. Open separate browser profiles for ADMIN, STAFF and CUSTOMER so their cookies remain separate. Every team member should own a section and understand the complete flow; assign presenters before rehearsing.
 
-1. Follow README setup, migrate PostgreSQL and bootstrap the local admin using ignored environment configuration.
+1. Follow README setup and apply `scripts/migrate_workspaces.py`. From the public home, register a demo company to create its first administrator. Existing legacy demo accounts use workspace `brightloop`.
 2. Start the backend, production frontend and Mailpit. Verify `/api/v1/health`, `/api/v1/ready` and the local inbox at `http://127.0.0.1:8025`.
-3. Provision one demo staff account as admin. Register a fresh customer and retain the email/password privately for the customer browser profile.
+3. In Company settings, set the company's issuer details and obtain its workspace-specific links. Provision one demo staff account as admin. Register a fresh customer in that same workspace and retain credentials privately for the customer browser profile. Staff use the workspace sign-in link. To demonstrate isolation, register another company in a separate browser profile and show its empty catalog/customer/invoice lists.
 4. Prepare the catalog below through the admin UI. Give the records a shared demo prefix so searches isolate them from development fixtures. Use business dates displayed by the application; discount validity must include the service start.
 5. Keep the final acceptance/performance reports and database diagram available. Show the measured environment and dataset when discussing performance.
 

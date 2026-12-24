@@ -59,8 +59,8 @@ def run():
             assert head == ScriptDirectory.from_config(cfg).get_current_head()
             tables = set(inspect(conn).get_table_names())
             assert tables == set(Base.metadata.tables) | {"alembic_version"}
-            assert all(conn.scalar(text(f"SELECT count(*) FROM {table}")) == 0 for table in Base.metadata.tables)
-            report.update(head=head, empty_tables=len(Base.metadata.tables))
+            assert all(conn.scalar(text(f"SELECT count(*) FROM {table}")) == 0 for table in Base.metadata.tables if table != "workspaces")
+            report.update(head=head, empty_tables=len(Base.metadata.tables) - 1, platform_workspace_seeded=True)
         command.check(cfg)
         report["migration_model_parity"] = "PASS"
 

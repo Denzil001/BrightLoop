@@ -75,3 +75,5 @@ __all__ = [
     "SchedulerState",
     "RateLimitWindow",
 ]
+
+from app.models.workspaces import Workspace

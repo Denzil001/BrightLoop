@@ -1,6 +1,6 @@
 # Accessibility and page-inventory verification
 
-Current corrected build `7rVirJz5_sIZ_K20VhRNP`: 84 desktop/mobile observations pass with zero detected violations/overflow; eight incomplete cases reviewed. The new open discount-management dialog also passes its separate WCAG A/AA scan, including real history and error/retry interaction. Later records supersede the historical build checkpoint below.
+Current company-workspace build `ZLkWrvIHQC5pkfYNJEzW0`: **90 desktop/mobile observations** over all 35 templates plus ten staff variants pass with zero detected violations or page overflows. Ten incomplete observations (85 contrast targets) were reviewed without disabling axe rules. Public home, company signup and admin issuer settings are included. Keyboard/form regressions and the open discount-management dialog scan also pass as part of the complete 18-runner browser regression. Earlier 32-template checkpoints below retain their historical scope.
 
 Current implementation status: [RELEASE_STATUS.md](RELEASE_STATUS.md). Dated phase checkpoints below retain their historical scope.
 

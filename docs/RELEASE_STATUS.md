@@ -1,9 +1,11 @@
 # BrightLoop current release status
 
-This document supersedes present-tense completion statements in older phase reports. The application provides 32 feature page templates for ADMIN, STAFF and CUSTOMER, plus a role redirect at `/`.
+This document supersedes present-tense completion statements in older phase reports. BrightLoop now provides independent company workspaces with ADMIN, STAFF and CUSTOMER roles, across 35 page templates. `/` is the public product home.
 
 ## Delivered features
 
+- Public home, company registration and automatic first-admin sign-in; workspace-aware team/customer login and registration links.
+- Independent company schemas in one PostgreSQL database, with company-bound sessions, issuer settings and per-company billing. Existing records remain in the `brightloop` workspace.
 - Customer registration/linking, emailed reset, expiring/revocable sessions, profile management and admin-only staff provisioning.
 - Products/variants, plan entitlements and lifecycle policies, taxes, revisioned discounts and quotation templates.
 - Quotation issue/revision/confirmation/activation with immutable commercial snapshots; customer change requests and operational review.
@@ -23,7 +25,20 @@ This document supersedes present-tense completion statements in older phase repo
 - Next.js updated to 15.5.29 and affected npm transitives patched. Pypdf 7.2.0 is a test dependency. Combined Python auditing explicitly includes both runtime and browser manifests.
 - A guarded disposable browser verification runner and portable operational lifecycle fixture replace the prior isolated-audit blocker.
 
-## Verified local delivery
+## Company workspace verification
+
+- Full PostgreSQL regression: **205 passed**, one external Starlette/httpx warning, 81.75 seconds. Six company tests cover isolated same-email accounts, foreign resource rejection, issuer snapshots, payment/report separation, immutable ledger triggers, tenant migration parity, scoped scheduler replay, staff permissions, atomic onboarding rollback, concurrent duplicate signup and company-bound reset/session revocation. A real subprocess test verifies all-company migrations/scheduling and selected-company manual billing without changing the private environment files.
+- Fresh setup passes at migration head `f14b90c23e81`: 38 initially empty business tables, seeded platform workspace, no model drift, initial authenticated API use and own-schema cleanup.
+- Existing development counts before/after migration match: 138 users, 101 customers, 74 subscriptions, 103 invoices and 26 payments. No business records were moved or deleted.
+- Production build `ZLkWrvIHQC5pkfYNJEzW0` and benchmark build `zNLDC9iykVScPE1-D7nbi` pass on Next.js 15.5.29; lint checks 72 files without findings, and four exact-decimal tests pass.
+- Focused company browser verification passes public home at desktop/mobile sizes, company A/B signup with the same email, duplicate-slug feedback/input preservation, issuer editing, admin staff provisioning, customer signup/login, staff quotation activation, own-company PDF contents and foreign document denial. An old tab retains its original company header and receives 401 after another tab switches company. Two temporary company schemas and the runner's root were removed.
+- Route declaration audit: **72 protected routes, 39 mutations, zero missing identity/CSRF/Origin declarations**. Runtime isolation is separately covered by backend/browser tests.
+- Npm audit, Bandit and pip requirement consistency checks pass. Combined Python auditing covers 47 packages and retains the same one unpatched Pillow advisory described below. Private-value/local-link checks report no findings.
+- Complete **18-runner** browser regression passes on the expanded scope, including real Mailpit reset/linking and invoice delivery, payment settlement/receipts, full lifecycle/rehearsal, company onboarding, discount history, reports, large collections, form/keyboard protection and hardening. The disposable root and two registered company schemas are removed. Source SHA-256 `b6e0f5ad0169b5850da39de6ef0e922f79ea054c776b5402eea0f3940b6e8c67` remained unchanged during the run.
+- All-page accessibility: **90 desktop/mobile observations**, zero detected rule violations and zero page overflows. Ten incomplete observations were reviewed, covering 85 contrast targets; no axe rules were disabled. This is scoped automated/manual verification, not universal accessibility certification.
+- Expanded page-load measurement: **900/900 observations and 180/180 page/concurrency gates pass** across all 35 templates and ten staff variants, concurrency 1/5 and cold/warm clients. Cold maximum 760.91 ms; warm maximum 675.61 ms over 5,000 subscriptions / 50,000 invoices / 100,000 payments. Three final navigation journeys also pass. See PERFORMANCE_VERIFICATION.md for the local boundary and limits.
+
+## Historical single-company corrective verification
 
 - Final full PostgreSQL suite: **199 passed**, one external Starlette/httpx test-client warning, 57.81 seconds. Five permanent corrective regressions supplement the original 194 tests.
 - Production build `7rVirJz5_sIZ_K20VhRNP` and benchmark build `3LcyfCeFzOb23MYEAMSto` passed on Next.js 15.5.29. Frontend lint checks 70 files without findings; four native exact-decimal tests pass. Standard and benchmark builds preserve the normal tracked declaration reference.
@@ -46,12 +61,12 @@ backend/.venv/Scripts/python.exe -m pytest backend/tests -q --tb=short
 backend/.venv/Scripts/python.exe scripts/verify_fresh_setup.py
 backend/.venv/Scripts/python.exe scripts/audit_route_security.py
 backend/.venv/Scripts/python.exe scripts/audit_backend_dependencies.py --include-test
-backend/.venv/Scripts/python.exe -u scripts/verify_browser_release.py
+backend/.venv/Scripts/python.exe -u scripts/verify_browser_release.py --output company-release
 ```
 
 From frontend, `npm run lint`, `npm run test:decimal`, `npm run build`, and `npm audit` verify local tooling. For performance, first build with `BRIGHTLOOP_BUILD_DIR=.next-benchmark` and `NEXT_PUBLIC_API_BASE_URL=http://localhost:8001/api/v1`, then run `backend/.venv/Scripts/python.exe -u scripts/verify_performance_release.py` from the root. This reuses the guarded synthetic benchmark schema, checks navigation and measures both cache modes; it stops only its own servers.
 
-Ignored artifacts include `test-results/release-verification/` (full regression), `final-verification/` (final lifecycle/rehearsal plus fixture-precondition failure), `release-final/` (final UI/identity/reporting/accessibility), `release-cold.json`, `release-warm.json`, `release-bandit.json`, `release-npm-audit.json`, `pip-audit-test.json` and `release-file-audit.json`.
+Current ignored artifacts include `test-results/company-release/`, `company-backend-tests.log`, `company-performance.log`, `company-file-audit.json`, `company-bandit.json` and `company-npm-audit.json`. Historical artifacts include `test-results/release-verification/` (full regression), `final-verification/` (final lifecycle/rehearsal plus fixture-precondition failure), `release-final/` (final UI/identity/reporting/accessibility), `release-cold.json`, `release-warm.json`, `release-bandit.json`, `release-npm-audit.json`, `pip-audit-test.json` and `release-file-audit.json`.
 
 The initial add-on regression exposed a second validation path in request pricing; both paths were corrected. During verification, a targeted-run argument was accidentally shadowed by a process argument list; the harness was fixed. A new browser fixture initially omitted required billing as_of_date; the fixture was corrected. A selected accessibility subset lacked its required payment/catalog data; the runner now ensures those prerequisites. None of these failures was counted as a pass or hidden by disabling checks. Authentication Retry-After waits are honored, not bypassed.
 
@@ -64,16 +79,16 @@ Normal local operation needs PostgreSQL, API/frontend, Mailpit for email and the
 
 ## Handoff
 
-**Implemented:** The confirmed discount, email, term-dashboard, sales-window and fixture-portability gaps are corrected. All initially blocked local email/lifecycle/rehearsal checks now have fresh passing evidence.
+**Implemented:** Public home and company registration, automatic first-admin login, workspace-aware team/customer authentication, company issuer settings and share links, independent catalogs/customer subscriptions/invoices/payments/reports, and company-aware CLI/scheduled billing. Earlier audit corrections remain in place.
 
-**Files changed:** Backend discount schemas/routes, shared pricing/lifecycle/request services, account email and dashboard query; frontend discount/report controls and build configuration; pinned dependency manifests; permanent backend/browser regressions; isolated verification tooling; README and current/historical guide annotations. No database model/storage change was needed.
+**Files changed:** Workspace ORM/schema/service/router and migration; session/authentication and billing/email/scheduler context; frontend home, onboarding, login/recovery and company settings/navigation; permanent isolation/CLI/browser tests; migration/verification tools; README, architecture/database/API/user-flow/operating guides and verification reports.
 
-**Design decisions:** Usage caps remain global across revisions and serialize with invoice redemption; null explicitly means unlimited and an omitted cap is preserved. Add-on changes within existing terms bypass only sales-window dates, not active-plan/ownership/term-boundary validation. Retained catalog references remain safe for historical agreements while newly attached references must be active.
+**Design decisions:** One application and PostgreSQL database, with a root registry and generated schema per new company. Preserve the legacy root records as `brightloop`. Bind sessions and reset/link tokens to a company; allow the same email in separate companies. Reapply scope for every transaction and pin frontend scope in protected tabs. Provision DDL, migrations, first admin and registry atomically. Keep historical issuer snapshots immutable. Migrate each registered schema, and refresh company context for each worker cycle.
 
-**Commands run / test results:** Commands and actual results are recorded above. Full PostgreSQL 199 pass; frontend builds/lint/decimal checks pass; full browser regression plus focused final checks/rehearsal pass; final 84-observation accessibility and 840-observation performance gates pass. Secret-value/local-link/whitespace checks have no findings. The single Starlette/httpx external test warning remains.
+**Commands run / test results:** Full PostgreSQL suite 205 pass; two production builds, 72-file lint and four decimal tests pass; fresh-root and tenant migration/model parity pass; real all-company migration/scheduler and selected-company billing CLI checks pass; all 18 browser verification runners pass; 90-observation accessibility and ten incomplete-case reviews pass. Route declarations, npm audit, Bandit, requirement consistency, private-value/local-link checks pass. All 900 expanded cold/warm page-load observations pass (maximum 760.91 ms), together with three completion-navigation journeys. The Python audit retains the Pillow advisory; the single external Starlette/httpx test warning remains.
 
-**Manual actions remaining:** Team review, code understanding and presentation rehearsal. Normal automatic billing requires starting the documented scheduler; test workers stop after scoped verification. No public deployment or reboot-persistent service installation was performed.
+**Manual actions remaining:** Create the actual company and its staff accounts from the home page; prepare company catalog and issuer details. Team code understanding/presentation remains human-owned. Automatic normal-operation billing requires starting the documented foreground scheduler. No public deployment or reboot-persistent service installation was performed.
 
-**Known issues:** One unpatched upstream Pillow advisory, as described in the residual-security section; Python scans intentionally continue to report it. Public production operations remain unverified. Lower-priority future hardening such as consistent optional catalog optimistic concurrency is separate from these functional corrections.
+**Known issues:** One unpatched upstream Pillow advisory, detailed above. Public deployment/restore/monitoring and high company-count DDL/migration capacity remain unverified. The page-load benchmark is a local large-record workload, not proof of arbitrary company count or network/deployment conditions.
 
-**Gate status:** Local functional/regression delivery PASS. Zero-advisory dependency acceptance remains OPEN for Pillow; public deployment is outside this local verification. This is not a blanket vulnerability-free or production-readiness claim.
+**Gate status:** Local functionality, regression and measured large-record performance PASS. Zero-advisory dependency acceptance remains OPEN for Pillow. Public production operations are outside local verification.

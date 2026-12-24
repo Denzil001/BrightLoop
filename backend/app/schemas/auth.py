@@ -14,6 +14,7 @@ class UserDTO(BaseModel):
     role: str
     active: bool
     customer_id: Optional[uuid.UUID] = None
+    workspace: Optional[dict[str, str]] = None
 
 
 class RegisterRequest(BaseModel):

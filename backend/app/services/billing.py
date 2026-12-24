@@ -126,15 +126,16 @@ def _create_invoice(db, subscription, period, as_of, actor_id):
     revisions = resolve_revisions(db, [], [discount.revision_id for discount in agreement.discounts], period.start)
     discounts = load_terms(db, revisions, period.start, lock_rules=True)
     result = calculate(charges, discounts, agreement.seat_quantity, period.service_days, period.full_days)
-    settings, customer = get_settings(), subscription.customer
+    from app.services.workspaces import issuer_for
+    issuer, customer = issuer_for(db), subscription.customer
     invoice = Invoice(number=f"INV-{uuid.uuid4().hex.upper()}", subscription_id=subscription.id,
         term_id=period.term_id, agreement_id=agreement.id, customer_id=subscription.customer_id,
         period_start=period.start, period_end=period.end, full_period_end=period.full_end,
         service_days=period.service_days, full_period_days=period.full_days,
         invoice_date=as_of, due_date=as_of + timedelta(days=agreement.payment_term_days), currency=agreement.currency,
         state="DRAFT", subtotal=result.subtotal, discount_total=result.discount, tax_total=result.tax, total=result.total,
-        issuer_name=settings.COMPANY_NAME, issuer_tax_id=settings.COMPANY_TAX_ID,
-        issuer_address=settings.issuer_address_dict, customer_name=customer.name,
+        issuer_name=issuer["name"], issuer_tax_id=issuer["tax_id"],
+        issuer_address=issuer, customer_name=customer.name,
         customer_email=customer.email_normalized, customer_company=customer.company,
         customer_address={key: getattr(customer, f"billing_{key}") for key in (
             "address_line1", "address_line2", "city", "state", "postal_code", "country")})

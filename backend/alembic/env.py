@@ -13,7 +13,7 @@ from app.models import Base
 
 config = context.config
 
-if config.config_file_name is not None:
+if config.config_file_name is not None and not config.attributes.get("quiet_embedded"):
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
@@ -41,20 +41,20 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    connectable = create_engine(
-        get_url(),
-        poolclass=pool.NullPool,
-    )
-
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            compare_type=True,
-        )
-
+    def configure(connection):
+        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True,
+            include_object=lambda obj, name, kind, reflected, compare_to:
+                not (config.attributes.get("tenant_only") and kind == "table" and name == "workspaces"))
         with context.begin_transaction():
             context.run_migrations()
+    connection = config.attributes.get("connection")
+    if connection is not None:
+        configure(connection)
+    else:
+        connectable = create_engine(get_url(), poolclass=pool.NullPool)
+        with connectable.connect() as connection:
+            configure(connection)
+        connectable.dispose()
 
 
 if context.is_offline_mode():

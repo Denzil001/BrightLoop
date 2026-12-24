@@ -2,6 +2,8 @@
 
 This guide specifies the implementation sequence, business defaults, phase gates, and performance targets for Brightloop.
 
+Company-workspace expansion authorized by the user: [docs/COMPANY_WORKSPACES.md](docs/COMPANY_WORKSPACES.md). The current inventory is 35 templates, including public home/company registration and company settings.
+
 Current corrections and re-verification: [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md). Phase gate results below are dated historical checkpoints.
 
 ## 1. Sequence and scope
@@ -121,10 +123,12 @@ The following decisions D01–D10 were formally accepted by the team on 31 Octob
 
 ## 3. Page inventory cross-reference
 
-The 32 page templates from `docs/USER_FLOWS.md` map to implementation phases as follows:
+The current 35 page templates from `docs/USER_FLOWS.md` map to the original phases and the authorized company expansion as follows:
 
 | Template | Path | Role | Phase Delivered |
 |----------|------|------|-----------------|
+| P00 | `/` | Public | Company expansion |
+| P05 | `/company/register` | Public | Company expansion |
 | P01 | `/login` | Public | Phase 2 |
 | P02 | `/register` | Public | Phase 2 |
 | P03 | `/forgot-password` | Public | Phase 2 |
@@ -139,6 +143,7 @@ The 32 page templates from `docs/USER_FLOWS.md` map to implementation phases as 
 | I08 | `/app/invoices/[invoiceId]` | Staff/Admin | Phase 5 |
 | I09 | `/app/payments` | Staff/Admin | Phase 6 |
 | I10 | `/app/profile` | Staff/Admin | Phase 2 |
+| A12 | `/app/company` | Admin | Company expansion |
 | A01 | `/app/staff` | Admin | Phase 2 |
 | A02 | `/app/products` | Admin | Phase 3 |
 | A03 | `/app/products/[productId]` | Admin | Phase 3 |
@@ -168,7 +173,7 @@ Every phase gate requires documented evidence before advancing:
 4. **Browser verification:** Playwright test results for delivered user journeys.
 5. **No regressions:** all previous phase tests continue to pass.
 
-**Mandatory performance evidence:** propose 5,000 subscriptions, 50,000 invoices and 100,000 payments. Agree actual fixture counts, hardware, browser, local/deployed topology and representative concurrency in Phase 0. Time navigation until primary content is usable for the 32 templates using authorized representative accounts/records; include filtered/paginated large collections. Record cold/warm results, sample counts, p50/p95/max and failures. Every sampled designated page load must be under two seconds; p95 alone does not satisfy the literal PDF target. Treat unmeasured environments as unknown, not proven. Bulk generation throughput is reported separately from interactive page latency.
+**Mandatory performance evidence:** propose 5,000 subscriptions, 50,000 invoices and 100,000 payments. Agree actual fixture counts, hardware, browser, local/deployed topology and representative concurrency in Phase 0. Time navigation until primary content is usable for the current 35 templates using authorized representative accounts/records; include filtered/paginated large collections. Record cold/warm results, sample counts, p50/p95/max and failures. Every sampled designated page load must be under two seconds; p95 alone does not satisfy the literal PDF target. Treat unmeasured environments as unknown, not proven. Bulk generation throughput is reported separately from interactive page latency.
 
 **Final demonstration:** admin configures product/variant/plan/tax/discount/template -> customer registers -> staff prepares and confirms quote -> activate subscription -> run due billing -> confirm/send/print invoice -> partial then final payment -> customer checks owned history -> admin report reconciles -> rerun billing safely -> show a customer change request and plan-policy validation.
 

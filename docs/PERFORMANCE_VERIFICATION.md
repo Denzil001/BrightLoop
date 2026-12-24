@@ -1,6 +1,23 @@
 # Browser performance verification
 
-## Current corrective release
+## Current company-workspace release
+
+Recorded 23 December 2026 UTC after the company expansion. Source SHA-256 `b6e0f5ad0169b5850da39de6ef0e922f79ea054c776b5402eea0f3940b6e8c67`; benchmark build `zNLDC9iykVScPE1-D7nbi`, normal build `ZLkWrvIHQC5pkfYNJEzW0`, Next.js 15.5.29. Chrome 159.0.8154.113 on Windows 11 10.0.26300, 1440x1000, no CPU/network throttling. Native PostgreSQL, API 8001 and frontend 3001 run locally; normal application services are stopped during measurement. No competing build or test workload runs during the measurements.
+
+All **35 templates plus ten staff variants**, five observations at concurrency 1 and 5 in each cache mode: **900/900 observations and 180/180 page/concurrency gates pass**. Dataset: 5,000 subscriptions, 50,000 invoices, 100,000 payments and 500 customers in the guarded `brightloop_benchmark` schema. Public home, company registration and company settings are included. Three completion-navigation/large-selector/dirty-form journeys pass before timing.
+
+| Client cache | Concurrency | Samples | p50 ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|---:|
+| cold | 1 | 225 | 140.33 | 450.82 | 644.97 |
+| cold | 5 | 225 | 303.01 | 659.95 | 760.91 |
+| warm | 1 | 225 | 74.30 | 401.62 | 650.25 |
+| warm | 5 | 225 | 120.36 | 421.68 | 675.61 |
+
+p95 uses the nearest-rank observation. Timing includes navigation, initial authentication/API data, loading-state exit, persisted collection rows and two render frames. Cold means a fresh browser context; warm primes the context with a completed navigation before timing. Servers/database remain warm in both modes. These are page-load measurements, not API-only timings. Company onboarding writes and arbitrary company counts are not benchmarked here; the workload measures large record counts inside one workspace. Remote networking, cold servers and public deployment remain unmeasured.
+
+Reproduce with the benchmark build and `scripts/verify_performance_release.py` as documented in README/RELEASE_STATUS. Ignored `test-results/release-cold.json` and `release-warm.json` retain every sample, source/build/browser metadata and summaries. `test-results/company-performance.log` records the runner; previous single-company JSON artifacts were retained under `test-results/pre-company-performance/`. The source remained unchanged during both runs, public subscriptions remain 74, and the runner stopped its own servers.
+
+## Historical single-company corrective release
 
 Recorded 23 December 2026 UTC, after the audit corrections. Full source SHA-256: `bbd2c8dc9027a2e6647f3d9d625a3ac5882ec3cce693f16a13cba827b10070be`. Benchmark build `3LcyfCeFzOb23MYEAMSto` on Next.js 15.5.29. The matching normal build is `7rVirJz5_sIZ_K20VhRNP`.
 

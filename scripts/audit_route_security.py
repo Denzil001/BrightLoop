@@ -28,7 +28,15 @@ def audit_routes():
     issues, count, mutations = [], 0, 0
     for route in routes:
         if not route.path.startswith("/api/v1/") or any(route.path.startswith("/api/v1/" + public)
-                for public in ("auth/", "health", "ready", "meta")):
+                for public in ("auth/", "health", "ready")):
+            continue
+        if route.path in {"/api/v1/workspaces", "/api/v1/workspaces/{slug}"}:
+            # Only onboarding and exact public lookup are anonymous; current
+            # company settings below retain the normal domain guard audit.
+            if route.path == "/api/v1/workspaces":
+                declared = dependency_names(route.dependant)
+                if not {"verify_preauth_csrf", "verify_origin"} <= declared:
+                    issues.append({"path": route.path, "kind": "missing onboarding transport policy"})
             continue
         count += 1
         dependencies = dependency_names(route.dependant)
